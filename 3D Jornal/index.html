@@ -1,0 +1,2389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive 199-Page 3D Habit Tracker, Vision Board & Planner</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --book-shadow: 0 25px 50px -12px rgba(190, 24, 93, 0.22);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #ffe4e6 0%, #fce7f3 35%, #f3e8ff 70%, #e0f2fe 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #1f2937;
+        }
+
+        .font-serif-display { font-family: 'Playfair Display', serif; }
+        .font-kawaii { font-family: 'Fredoka', sans-serif; }
+        .font-handwriting { font-family: 'Caveat', cursive; }
+
+        /* 3D Book Perspective & Page Flip */
+        .book-stage { perspective: 2200px; }
+
+        .book-wrapper {
+            position: relative;
+            transform-style: preserve-3d;
+            box-shadow: var(--book-shadow), 0 0 0 8px rgba(255, 255, 255, 0.65);
+            border-radius: 28px;
+            background: #fff;
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .book-spine {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 18px;
+            background: linear-gradient(90deg, rgba(244, 114, 182, 0.35), rgba(255, 255, 255, 0.85) 60%, rgba(244, 114, 182, 0.15));
+            border-top-left-radius: 28px;
+            border-bottom-left-radius: 28px;
+            z-index: 30;
+            pointer-events: none;
+        }
+
+        .book-page {
+            min-height: 760px;
+            border-radius: 28px;
+            transform-origin: left center;
+            backface-visibility: hidden;
+            transition: opacity 0.35s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .book-page.flip-next-enter {
+            animation: pageFlipInNext 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .book-page.flip-prev-enter {
+            animation: pageFlipInPrev 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes pageFlipInNext {
+            0% { opacity: 0; transform: rotateY(22deg) scale(0.98); }
+            100% { opacity: 1; transform: rotateY(0deg) scale(1); }
+        }
+
+        @keyframes pageFlipInPrev {
+            0% { opacity: 0; transform: rotateY(-22deg) scale(0.98); }
+            100% { opacity: 1; transform: rotateY(0deg) scale(1); }
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-9px) rotate(3deg); }
+        }
+
+        .animate-float { animation: floatSlow 4s ease-in-out infinite; }
+
+        /* Lined & Grid Paper Styles */
+        .paper-lined {
+            background-image: repeating-linear-gradient(transparent, transparent 31px, #fbcfe8 32px);
+            line-height: 32px;
+        }
+
+        .paper-grid {
+            background-size: 24px 24px;
+            background-image:
+                linear-gradient(to right, rgba(244, 114, 182, 0.16) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(244, 114, 182, 0.16) 1px, transparent 1px);
+        }
+
+        /* 3D Extruded Monthly Cover Lettering & Paint Canvas */
+        .month-3d-poster {
+            position: relative;
+            border-radius: 26px;
+            transition: transform 0.25s ease-out, box-shadow 0.25s ease-out;
+            transform-style: preserve-3d;
+        }
+
+        .month-3d-letter {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            color: #ffffff;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
+        }
+
+        .month-3d-letter:hover {
+            transform: translateY(-10px) scale(1.16) rotate(0deg) !important;
+        }
+
+        .coloring-outline-mode .month-3d-letter {
+            background: none !important;
+            -webkit-text-fill-color: #ffffff !important;
+            color: #ffffff !important;
+            -webkit-text-stroke: 2.5px #334155 !important;
+            text-shadow: 0 3px 0 #cbd5e1 !important;
+        }
+
+        .coloring-outline-mode .doodle-3d-card {
+            background: #ffffff !important;
+            border-color: #334155 !important;
+            filter: grayscale(100%) contrast(120%);
+        }
+
+        .coloring-outline-mode .doodle-3d-card.colored-by-tap {
+            filter: none !important;
+        }
+
+        .month-paint-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 25;
+            border-radius: 26px;
+            pointer-events: none;
+            touch-action: none;
+        }
+
+        .month-paint-canvas.active-brush {
+            pointer-events: auto;
+            cursor: crosshair;
+        }
+
+        .paint-studio-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.97) 0%, rgba(253, 242, 248, 0.97) 50%, rgba(240, 249, 255, 0.97) 100%);
+            border: 1.5px solid #fbcfe8;
+            box-shadow: 0 10px 25px -5px rgba(236, 72, 153, 0.12);
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(252, 231, 243, 0.5); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb { background: rgba(244, 114, 182, 0.55); border-radius: 9999px; }
+
+        .sparkle-burst-item {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            font-size: 1.4rem;
+            animation: sparkleFly 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes snowFallDrift {
+            0% { transform: translateY(-15px) translateX(0px) rotate(0deg); opacity: 0; }
+            15% { opacity: 0.95; }
+            85% { opacity: 0.95; }
+            100% { transform: translateY(420px) translateX(24px) rotate(360deg); opacity: 0; }
+        }
+        .snowflake-particle {
+            position: absolute;
+            top: -10px;
+            pointer-events: none;
+            user-select: none;
+            animation: snowFallDrift linear infinite;
+            z-index: 15;
+        }
+
+        .shelf-plank-3d {
+            background: linear-gradient(180deg, #f9d5d3 0%, #eab6b3 65%, #d49693 100%);
+            border: 2px solid #b57b78;
+            box-shadow: 0 6px 0 #b57b78, 0 10px 16px rgba(157, 23, 77, 0.14);
+        }
+        .book-spine-3d {
+            background: linear-gradient(90deg, #ffffff 0%, #fff5f7 82%, #f3d6dc 100%);
+            border: 2px solid #9d6b70;
+            box-shadow: 3px 3px 0 #d8a7ad, inset 0 2px 0 rgba(255,255,255,0.9);
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+        .book-spine-3d:hover { transform: translateY(-4px) scale(1.03); }
+        .book-spine-3d.filled-book {
+            background: linear-gradient(90deg, #ffe4e6 0%, #fbcfe8 85%, #f472b6 100%);
+            border-color: #be185d;
+        }
+
+        .sage-gingham-bg {
+            background-color: #f3f7ee;
+            background-image:
+                linear-gradient(90deg, rgba(163, 184, 153, 0.18) 50%, transparent 50%),
+                linear-gradient(rgba(163, 184, 153, 0.18) 50%, transparent 50%);
+            background-size: 28px 28px;
+        }
+
+        .cinnamon-bakery-bg {
+            background: radial-gradient(circle at top left, #fff7ed 0%, #ffedd5 42%, #fce7f3 100%);
+        }
+
+        .clapper-stripes {
+            background: repeating-linear-gradient(-55deg, #1e293b, #1e293b 10px, #ffffff 10px, #ffffff 20px);
+        }
+
+        .kawaii-3d-cover {
+            background-color: #fff5f8;
+            background-image:
+                radial-gradient(circle at 18% 16%, rgba(254, 205, 211, 0.55) 0%, transparent 32%),
+                radial-gradient(circle at 84% 82%, rgba(233, 213, 255, 0.55) 0%, transparent 35%),
+                linear-gradient(90deg, rgba(244, 114, 182, 0.09) 50%, transparent 50%),
+                linear-gradient(rgba(244, 114, 182, 0.09) 50%, transparent 50%);
+            background-size: 100% 100%, 100% 100%, 26px 26px, 26px 26px;
+            box-shadow: 0 22px 45px -12px rgba(192, 132, 252, 0.35), 0 8px 0 #e9d5ff, 0 14px 0 #fbcfe8;
+            transform-style: preserve-3d;
+            transition: transform 0.25s ease-out;
+        }
+
+        .bg-vision-clouds {
+            background-color: #fdf2f8;
+            background-image:
+                radial-gradient(circle at 12% 18%, rgba(251, 207, 232, 0.7) 0%, transparent 28%),
+                radial-gradient(circle at 88% 22%, rgba(221, 214, 254, 0.7) 0%, transparent 30%);
+        }
+        .bg-library-wallpaper {
+            background-color: #fdf6f7;
+            background-image: radial-gradient(#e5b8c2 1.4px, transparent 1.4px);
+            background-size: 20px 20px;
+        }
+        .bg-teddy-stationery {
+            background-color: #fff8f3;
+            background-image:
+                linear-gradient(90deg, rgba(251, 191, 36, 0.08) 50%, transparent 50%),
+                linear-gradient(rgba(244, 114, 182, 0.08) 50%, transparent 50%);
+            background-size: 24px 24px;
+        }
+        .bg-lavender-lace {
+            background-color: #f5f3ff;
+            background-image: radial-gradient(#c084fc 1px, transparent 1px);
+            background-size: 22px 22px;
+        }
+        .bg-panda-bamboo {
+            background-color: #fff1f5;
+            background-image: radial-gradient(circle at 10% 10%, rgba(187, 247, 208, 0.45) 0%, transparent 25%);
+        }
+        .bg-winter-bunny {
+            background-color: #eef2ff;
+            background-image: radial-gradient(#a5b4fc 1.2px, transparent 1.2px);
+            background-size: 24px 24px;
+        }
+        .bg-blush-hearts { background-color: #fdf7f2; }
+        .bg-pink-ledger {
+            background-color: #ffe4ec;
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.45) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.45) 1px, transparent 1px);
+            background-size: 26px 26px;
+        }
+        .bg-kuromi-night {
+            background-color: #f3e8ff;
+            background-image: radial-gradient(#a855f7 1px, transparent 1px);
+            background-size: 26px 26px;
+        }
+        .bg-analytics-grid {
+            background-color: #fffbeb;
+            background-image:
+                linear-gradient(to right, rgba(244, 114, 182, 0.1) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(244, 114, 182, 0.1) 1px, transparent 1px);
+            background-size: 22px 22px;
+        }
+        .bg-fitness-stripe {
+            background-color: #fdf1f0;
+            background-image: repeating-linear-gradient(-45deg, rgba(254, 205, 211, 0.35), rgba(254, 205, 211, 0.35) 14px, rgba(255, 255, 255, 0.5) 14px, rgba(255, 255, 255, 0.5) 28px);
+        }
+        .bg-aqua-droplets {
+            background-color: #f0f9ff;
+            background-image: radial-gradient(#38bdf8 1.1px, transparent 1.1px);
+            background-size: 24px 24px;
+        }
+        .bg-walking-track {
+            background-color: #fffafa;
+            background-image: radial-gradient(#fda4af 1.1px, transparent 1.1px);
+            background-size: 22px 22px;
+        }
+        .bg-fresh-fruit { background-color: #fff8f9; }
+        .bg-cinema-curtain {
+            background-color: #f8fafc;
+            background-image: linear-gradient(90deg, rgba(226, 232, 240, 0.45) 1px, transparent 1px);
+            background-size: 36px 36px;
+        }
+
+        .spiral-ring-3d {
+            width: 28px;
+            height: 11px;
+            border-radius: 9999px;
+            background: linear-gradient(180deg, #fda4af 0%, #fb7185 55%, #be123c 100%);
+            box-shadow: 0 3px 5px rgba(159, 18, 57, 0.3), inset 0 2px 2px rgba(255, 255, 255, 0.75);
+            position: relative;
+        }
+
+        .spiral-ring-3d::after {
+            content: '';
+            position: absolute;
+            right: -4px;
+            top: 2px;
+            width: 7px;
+            height: 7px;
+            border-radius: 9999px;
+            background: #6b21a8;
+        }
+
+        .scallop-cloud-frame {
+            background: #ffffff;
+            border: 3.5px solid #c084fc;
+            border-radius: 46px 46px 52px 52px / 40px 40px 48px 48px;
+            box-shadow: 0 10px 0 #f3e8ff, 0 16px 28px rgba(192, 132, 252, 0.22), inset 0 0 0 6px #fdf4ff;
+        }
+
+        .charm-3d-pill {
+            background: linear-gradient(145deg, #ffffff 0%, #fdf2f8 100%);
+            border: 2.5px solid #d8b4fe;
+            box-shadow: 0 6px 0 #e9d5ff, 0 10px 18px rgba(168, 85, 247, 0.16);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .charm-3d-pill:hover { transform: translateY(-6px) scale(1.07) rotate(-2deg); }
+
+        @keyframes sparkleFly {
+            0% { opacity: 1; transform: translate(0, 0) scale(0.6) rotate(0deg); }
+            100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.35) rotate(180deg); }
+        }
+    </style>
+</head>
+<body class="py-4 px-2 sm:px-6 flex flex-col items-center justify-between">
+
+    <!-- Top Quick Toolbar -->
+    <header class="w-full max-w-6xl mb-4 flex flex-wrap items-center justify-between gap-3 bg-white/85 backdrop-blur-md px-4 sm:px-6 py-3 rounded-2xl shadow-sm border border-pink-200/80">
+        <div class="flex items-center gap-3">
+            <span class="text-2xl sm:text-3xl">📖</span>
+            <div>
+                <h1 class="font-kawaii text-lg sm:text-xl font-bold bg-gradient-to-r from-pink-600 via-purple-600 to-rose-500 bg-clip-text text-transparent">
+                    My Aesthetic 3D Life Journal
+                </h1>
+                <p class="text-[11px] sm:text-xs text-slate-500 font-medium">199-Page Interactive Flipbook • All 12 Months + Trackers</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <button type="button" onclick="prevPage()" class="px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-700 font-bold text-xs sm:text-sm transition active:scale-95">
+                ← Prev
+            </button>
+            <span id="topPageIndicator" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-500 text-white font-bold text-xs sm:text-sm shadow-xs">
+                Page 1 / 199
+            </span>
+            <button type="button" onclick="nextPage()" class="px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-700 font-bold text-xs sm:text-sm transition active:scale-95">
+                Next →
+            </button>
+            <button type="button" id="soundToggleBtn" onclick="toggleSound()" title="Toggle Page Flip Sound" class="p-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-700 text-sm font-bold transition">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- Main 3D Book Stage -->
+    <main class="w-full max-w-6xl book-stage flex-1 flex items-center justify-center">
+        <div id="bookWrapper" class="w-full book-wrapper">
+            <div class="book-spine"></div>
+
+            <!-- PAGE 1: 3D KAWAII SPIRAL COVER -->
+            <section id="page-1" class="book-page kawaii-3d-cover p-5 sm:p-8 pl-10 sm:pl-14 flex flex-col justify-between relative overflow-hidden" data-page="1">
+                <div class="absolute top-0 bottom-0 left-0 w-9 sm:w-12 bg-gradient-to-b from-purple-200 via-purple-300/90 to-purple-200 border-r-2 border-purple-300 flex flex-col justify-evenly items-center py-4 z-20">
+                    <span class="spiral-ring-3d"></span><span class="spiral-ring-3d"></span><span class="spiral-ring-3d"></span>
+                    <span class="spiral-ring-3d"></span><span class="spiral-ring-3d"></span><span class="spiral-ring-3d"></span>
+                    <span class="spiral-ring-3d"></span><span class="spiral-ring-3d"></span><span class="spiral-ring-3d"></span>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 relative z-10">
+                    <button type="button" onclick="burstPage1Sparkles(event)" class="charm-3d-pill px-3.5 py-1.5 rounded-full flex items-center gap-2 cursor-pointer">
+                        <span class="text-2xl animate-float">☁️</span>
+                        <span class="text-xs font-extrabold text-purple-700">Happy Cloud</span>
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <span class="px-3 py-1 rounded-full bg-white/90 border border-pink-200 text-[11px] font-extrabold text-pink-600 shadow-2xs">Page 1 / 199</span>
+                        <button type="button" onclick="burstPage1Sparkles(event)" class="charm-3d-pill px-3 py-1 rounded-full text-xs font-extrabold text-purple-700 cursor-pointer">⭐ Dream Star</button>
+                    </div>
+                    <div onclick="burstPage1Sparkles(event)" class="charm-3d-pill px-3.5 py-1.5 rounded-xl rotate-3 cursor-pointer flex items-center gap-1.5 bg-pink-100/90">
+                        <span class="text-sm">🩹💜</span>
+                        <span class="text-[11px] font-extrabold text-pink-700">Washi Tape</span>
+                    </div>
+                </div>
+
+                <div class="relative z-10 flex flex-col items-center mt-2 mb-1">
+                    <button type="button" onclick="burstPage1Sparkles(event)" class="group relative flex flex-col items-center cursor-pointer focus:outline-none">
+                        <div class="relative bg-gradient-to-b from-amber-50 via-orange-50 to-pink-50 border-3 border-amber-300 rounded-full px-6 py-2.5 shadow-md flex items-center gap-3 group-hover:scale-105 transition">
+                            <svg class="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-sm animate-float" viewBox="0 0 120 120" fill="none">
+                                <circle cx="32" cy="30" r="16" fill="#C68B59" stroke="#78350F" stroke-width="3"/>
+                                <circle cx="32" cy="30" r="8" fill="#FBCFE8"/>
+                                <circle cx="88" cy="30" r="16" fill="#C68B59" stroke="#78350F" stroke-width="3"/>
+                                <circle cx="88" cy="30" r="8" fill="#FBCFE8"/>
+                                <ellipse cx="60" cy="56" rx="34" ry="30" fill="#D99B66" stroke="#78350F" stroke-width="3"/>
+                                <path d="M77 20 L89 14 L87 26 Z" fill="#F472B6" stroke="#9D174D" stroke-width="2"/>
+                                <path d="M99 20 L87 14 L89 26 Z" fill="#F472B6" stroke="#9D174D" stroke-width="2"/>
+                                <circle cx="88" cy="20" r="3.5" fill="#FCE7F3" stroke="#9D174D" stroke-width="1.8"/>
+                                <circle cx="47" cy="52" r="4.2" fill="#3B1D0E"/><circle cx="73" cy="52" r="4.2" fill="#3B1D0E"/>
+                                <ellipse cx="38" cy="60" rx="5.5" ry="3.2" fill="#FDA4AF" opacity="0.85"/>
+                                <ellipse cx="82" cy="60" rx="5.5" ry="3.2" fill="#FDA4AF" opacity="0.85"/>
+                                <ellipse cx="60" cy="63" rx="12" ry="9" fill="#FEF3C7" stroke="#92400E" stroke-width="2"/>
+                                <ellipse cx="60" cy="60" rx="4" ry="2.6" fill="#78350F"/>
+                                <path d="M55 66 Q60 70 65 66" stroke="#78350F" stroke-width="2.2" stroke-linecap="round"/>
+                                <path d="M60 107 C60 107 43 95 43 85 C43 79 48 76 53 76 C56.5 76 59 78 60 80.5 C61 78 63.5 76 67 76 C72 76 77 79 77 85 C77 95 60 107 60 107 Z" fill="#FB7185" stroke="#9F1239" stroke-width="2.2"/>
+                            </svg>
+                            <div class="text-left">
+                                <span class="inline-block px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-extrabold border border-pink-200">🧸 Cuddle Buddy Mascot</span>
+                                <p class="font-kawaii text-sm sm:text-base font-extrabold text-amber-900">Tap Teddy for Sweet Sparkles!</p>
+                                <p class="text-[11px] font-semibold text-rose-600">You are doing amazing today ♡</p>
+                            </div>
+                        </div>
+                    </button>
+                </div>
+
+                <div class="my-3 mx-auto w-full max-w-2xl scallop-cloud-frame p-5 sm:p-6 relative z-10 text-center">
+                    <div onclick="burstPage1Sparkles(event)" class="inline-flex items-center justify-center -mt-11 mb-2 px-5 py-1.5 rounded-full bg-gradient-to-r from-pink-400 via-rose-400 to-pink-400 text-white shadow-md border-2 border-white cursor-pointer hover:scale-105 transition">
+                        <span class="text-2xl sm:text-3xl">🎀💗🎀</span>
+                    </div>
+                    <input type="text" id="p1CoverTitle" oninput="savePage1CoverData()" value="My Cute Kawaii Habit Journal" class="w-full text-center font-kawaii text-2xl sm:text-3xl font-extrabold text-purple-800 bg-transparent border-b-2 border-dashed border-pink-300 pb-1.5 mb-3 focus:outline-none">
+                    <div class="space-y-2.5 text-left">
+                        <input type="text" id="p1Line1" oninput="savePage1CoverData()" placeholder="✨ Belongs to: Write your name..." class="w-full font-kawaii text-sm sm:text-base font-semibold text-pink-700 bg-transparent border-b-2 border-dashed border-pink-200 py-1 px-2 focus:outline-none">
+                        <input type="text" id="p1Line2" oninput="savePage1CoverData()" placeholder="🌸 Year / Season: 2026 – 2027..." class="w-full font-kawaii text-sm sm:text-base font-semibold text-purple-700 bg-transparent border-b-2 border-dashed border-pink-200 py-1 px-2 focus:outline-none">
+                        <input type="text" id="p1Line3" oninput="savePage1CoverData()" placeholder="💖 My Dream Motto: Small steps every day..." class="w-full font-kawaii text-sm sm:text-base font-semibold text-rose-700 bg-transparent border-b-2 border-dashed border-pink-200 py-1 px-2 focus:outline-none">
+                        <input type="text" id="page1Intention" oninput="savePage1Intention()" placeholder="🍓 Today's Sweet Intention..." class="w-full font-kawaii text-sm sm:text-base font-semibold text-pink-600 bg-transparent border-b-2 border-dashed border-pink-200 py-1 px-2 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 relative z-10 items-end">
+                    <div onclick="burstPage1Sparkles(event)" class="charm-3d-pill p-3 rounded-2xl text-center cursor-pointer"><div class="text-2xl mb-0.5">🍓🧸🖊️</div><p class="text-[11px] font-extrabold text-purple-800">Bear Pencil Pouch</p></div>
+                    <div onclick="burstPage1Sparkles(event)" class="charm-3d-pill p-3 rounded-2xl text-center cursor-pointer bg-gradient-to-b from-pink-50 to-purple-50"><div class="text-2xl mb-0.5">👧🏻🎀🐰</div><p class="text-[11px] font-extrabold text-pink-700">Bestie & Bunny</p></div>
+                    <div onclick="burstPage1Sparkles(event)" class="charm-3d-pill p-3 rounded-2xl text-center cursor-pointer"><div class="text-2xl mb-0.5">🧋🐰💜</div><p class="text-[11px] font-extrabold text-purple-700">Bunny Boba Cup</p></div>
+                    <div onclick="burstPage1Sparkles(event)" class="charm-3d-pill p-3 rounded-2xl text-center cursor-pointer"><div class="text-2xl mb-0.5">🪴📚✨</div><p class="text-[11px] font-extrabold text-emerald-700">Succulent & Books</p></div>
+                </div>
+            </section>
+
+            <!-- PAGE 2: DREAMY VISION BOARD -->
+            <section id="page-2" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-vision-clouds relative overflow-hidden" data-page="2">
+                <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-4 pb-2 border-b border-pink-200/80">
+                    <span class="text-[11px] font-bold uppercase tracking-widest text-pink-500">Page 2 / 199</span>
+                    <div class="text-center">
+                        <h2 class="font-serif-display text-2xl sm:text-3xl font-bold bg-gradient-to-r from-pink-600 via-purple-600 to-rose-500 bg-clip-text text-transparent">✨ Dreamy Vision Board ✨</h2>
+                        <p class="text-[11px] font-bold text-purple-600">Manifest your magic • Tap any frame to upload photos</p>
+                    </div>
+                    <button type="button" onclick="clearVisionBoard()" class="text-xs font-bold text-rose-500 hover:text-rose-700 bg-white px-3 py-1 rounded-full border border-rose-200">Reset</button>
+                </div>
+                <div id="visionGrid" class="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 my-auto"></div>
+                <div class="mt-4 pt-2 border-t border-pink-200 flex justify-between text-xs text-pink-700 font-bold">
+                    <span>📸 Upload your goals, travel & dream aesthetic</span>
+                    <button type="button" onclick="goToPage(3)" class="text-purple-600 hover:underline">Turn to 3D Bookshelf →</button>
+                </div>
+            </section>
+
+            <!-- PAGE 3: 3D YEAR BOOK TRACKER -->
+            <section id="page-3" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-library-wallpaper" data-page="3">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-rose-200">
+                    <span class="text-[11px] font-bold uppercase tracking-widest text-rose-500">Page 3 / 199</span>
+                    <div class="flex items-center gap-2">
+                        <h2 class="font-serif-display italic text-3xl font-bold text-rose-500">Book</h2>
+                        <span class="font-serif-display text-2xl font-extrabold tracking-widest text-rose-600">TRACKER</span>
+                        <input type="text" id="bookTrackerYearInput" value="2026" oninput="localStorage.setItem('journal_bt_year', this.value)" class="font-serif-display italic text-xl font-bold text-rose-400 bg-white/80 border border-rose-200 rounded-xl px-2 py-0.5 w-20 text-center">
+                    </div>
+                    <span id="booksCompletedBadge" class="text-xs font-extrabold text-rose-700 bg-white px-3 py-1 rounded-full border border-rose-200">0 Books Logged</span>
+                </div>
+                <div id="twelveMonthBookshelves" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 my-auto"></div>
+            </section>
+
+            <!-- PAGE 4: KAWAII NOTES & STICKERS -->
+            <section id="page-4" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-teddy-stationery relative overflow-hidden" data-page="4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-pink-200/80">
+                    <span class="text-[11px] font-bold uppercase tracking-widest text-pink-500">Page 4 / 199</span>
+                    <h2 class="font-kawaii text-xl sm:text-2xl font-bold text-pink-600">🧸 Kawaii Notes & Cute Emoji Stickers 🎀</h2>
+                    <button type="button" onclick="addNoteSheet()" class="px-3 py-1 rounded-full bg-pink-500 hover:bg-pink-600 text-white font-bold text-xs">+ Add Note Sheet</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 mb-3 bg-white/90 px-3 py-2 rounded-2xl border border-pink-200">
+                    <span class="text-[11px] font-extrabold text-pink-600 mr-1">✨ Stamp Sticker:</span>
+                    <button type="button" onclick="stampEmojiToNote('🧸')" class="text-lg hover:scale-125 transition">🧸</button>
+                    <button type="button" onclick="stampEmojiToNote('🎀')" class="text-lg hover:scale-125 transition">🎀</button>
+                    <button type="button" onclick="stampEmojiToNote('🐰')" class="text-lg hover:scale-125 transition">🐰</button>
+                    <button type="button" onclick="stampEmojiToNote('🍓')" class="text-lg hover:scale-125 transition">🍓</button>
+                    <button type="button" onclick="stampEmojiToNote('🌸')" class="text-lg hover:scale-125 transition">🌸</button>
+                    <button type="button" onclick="stampEmojiToNote('💌')" class="text-lg hover:scale-125 transition">💌</button>
+                    <button type="button" onclick="stampEmojiToNote('🍰')" class="text-lg hover:scale-125 transition">🍰</button>
+                    <button type="button" onclick="stampEmojiToNote('💖')" class="text-lg hover:scale-125 transition">💖</button>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div id="noteTabsContainer" class="flex flex-wrap items-center gap-1.5"></div>
+                    <div class="flex gap-2">
+                        <select id="noteTemplateSelect" onchange="updateCurrentNoteStyle()" class="px-2.5 py-1 rounded-xl bg-white border border-pink-200 text-xs font-bold text-pink-700">
+                            <option value="lined">🎀 Lined Memo</option>
+                            <option value="grid">🐰 Grid Paper</option>
+                            <option value="plain">🧸 Clean Memo</option>
+                        </select>
+                        <select id="noteFontSelect" onchange="updateCurrentNoteStyle()" class="px-2.5 py-1 rounded-xl bg-white border border-pink-200 text-xs font-bold text-purple-700">
+                            <option value="font-kawaii">Kawaii Rounded</option>
+                            <option value="font-handwriting">Handwriting</option>
+                            <option value="font-serif-display">Classic Serif</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex-1 bg-white/95 rounded-3xl border-4 border-pink-200 shadow-lg p-5 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-dashed border-pink-200">
+                        <input type="text" id="noteTitleInput" oninput="saveActiveNoteContent()" placeholder="Note Sheet Title..." class="flex-1 font-kawaii text-xl font-bold text-pink-700 bg-transparent focus:outline-none">
+                        <input type="date" id="noteDateInput" onchange="saveActiveNoteContent()" class="px-3 py-1 rounded-xl bg-pink-50 border border-pink-200 text-xs font-bold text-pink-700">
+                    </div>
+                    <textarea id="noteBodyInput" oninput="saveActiveNoteContent()" rows="10" placeholder="Write your sweet diary entry here... 🧸💖" class="w-full flex-1 bg-transparent resize-none focus:outline-none text-slate-700 text-base p-2 rounded-xl paper-lined font-kawaii"></textarea>
+                    <div class="mt-3 pt-2 border-t border-pink-100 flex justify-between text-xs text-pink-500 font-bold">
+                        <span>🧸 Auto-Saved Locally</span>
+                        <button type="button" onclick="deleteCurrentNoteSheet()" class="text-rose-500 hover:underline">Delete Sheet</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE 5: LAVENDER RIBBON "MY PLANNER" -->
+            <section id="page-5" class="book-page hidden p-4 sm:p-7 flex flex-col justify-between bg-lavender-lace" data-page="5">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div class="bg-white/95 border-2 border-purple-300 rounded-2xl px-3.5 py-2">
+                        <span class="block text-[10px] font-bold uppercase text-purple-500">Page 5 / 199 • Date:</span>
+                        <input type="date" id="p5DateInput" onchange="loadPage5Planner(this.value)" class="font-kawaii font-bold text-xs text-purple-900 bg-transparent focus:outline-none">
+                    </div>
+                    <div class="text-center bg-white/95 border-2 border-purple-300 rounded-3xl px-6 py-2 shadow-sm">
+                        <h2 class="font-serif-display italic text-2xl sm:text-3xl font-bold text-purple-900">🎀 My Planner</h2>
+                        <p class="text-[11px] font-bold tracking-widest text-purple-600">Plan • Organize • Achieve ♡</p>
+                    </div>
+                    <div class="bg-pink-100 border-2 border-pink-300 rounded-2xl px-4 py-2 text-center rotate-2">
+                        <p class="font-handwriting text-lg font-bold text-purple-900 leading-tight">You are enough ♡</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+                    <div class="lg:col-span-4 space-y-3">
+                        <div class="bg-white/95 rounded-2xl border-2 border-purple-200 p-3">
+                            <h3 class="font-serif-display italic font-bold text-sm text-purple-900 mb-2">Top Priorities ♡</h3>
+                            <div class="space-y-1.5">
+                                <input type="text" id="p5Prio1" oninput="savePage5Planner()" placeholder="1. Main focus..." class="w-full bg-pink-50/80 rounded-lg px-2 py-1 text-xs focus:outline-none">
+                                <input type="text" id="p5Prio2" oninput="savePage5Planner()" placeholder="2. Second priority..." class="w-full bg-pink-50/80 rounded-lg px-2 py-1 text-xs focus:outline-none">
+                                <input type="text" id="p5Prio3" oninput="savePage5Planner()" placeholder="3. Third priority..." class="w-full bg-pink-50/80 rounded-lg px-2 py-1 text-xs focus:outline-none">
+                            </div>
+                        </div>
+                        <div class="bg-white/95 rounded-2xl border-2 border-purple-200 p-3">
+                            <h3 class="font-serif-display italic font-bold text-sm text-purple-900 mb-2">To-Do List ♡</h3>
+                            <div id="p5TodoRows" class="space-y-1.5"></div>
+                        </div>
+                        <div class="bg-white/95 rounded-2xl border-2 border-purple-200 p-3 space-y-1.5 text-xs">
+                            <h3 class="font-serif-display italic font-bold text-sm text-purple-900">Meal Plan ♡</h3>
+                            <input type="text" id="p5MealB" oninput="savePage5Planner()" placeholder="Breakfast..." class="w-full bg-pink-50/80 rounded px-2 py-1 focus:outline-none">
+                            <input type="text" id="p5MealL" oninput="savePage5Planner()" placeholder="Lunch..." class="w-full bg-pink-50/80 rounded px-2 py-1 focus:outline-none">
+                            <input type="text" id="p5MealD" oninput="savePage5Planner()" placeholder="Dinner..." class="w-full bg-pink-50/80 rounded px-2 py-1 focus:outline-none">
+                        </div>
+                    </div>
+                    <div class="lg:col-span-4 space-y-3">
+                        <div class="bg-white/95 rounded-2xl border-2 border-purple-200 p-3">
+                            <h3 class="font-serif-display italic font-bold text-sm text-purple-900 mb-2">📅 Today's Schedule ♡</h3>
+                            <div id="p5ScheduleRows" class="space-y-1 max-h-[290px] overflow-y-auto pr-1"></div>
+                        </div>
+                        <div class="bg-white/95 rounded-2xl border-2 border-purple-200 p-3">
+                            <h3 class="font-serif-display italic font-bold text-sm text-purple-900 mb-1">Notes ♡</h3>
+                            <textarea id="p5Notes" oninput="savePage5Planner()" rows="4" placeholder="Daily reflections..." class="w-full paper-grid bg-purple-50/30 rounded-xl p-2 text-xs focus:outline-none"></textarea>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-4 space-y-3">
+                        <div class="bg-white/95 rounded-2xl border-2 border-purple-200 p-3">
+                            <h3 class="font-serif-display italic font-bold text-sm text-purple-900 mb-1.5">Weekly Habit Check ♡</h3>
+                            <div id="p5MiniHabits" class="space-y-1.5 text-[11px]"></div>
+                        </div>
+                        <div class="bg-white/95 rounded-2xl border-2 border-purple-200 p-3">
+                            <div class="flex justify-between mb-1.5">
+                                <h3 class="font-serif-display italic font-bold text-sm text-purple-900">Water Tracker ♡</h3>
+                                <span id="p5WaterLabel" class="text-[11px] font-bold text-purple-600">0 / 10</span>
+                            </div>
+                            <div id="p5WaterCups" class="grid grid-cols-5 gap-1.5 text-center"></div>
+                        </div>
+                        <div class="bg-white/95 rounded-2xl border-2 border-purple-200 p-3">
+                            <h3 class="font-serif-display italic font-bold text-sm text-purple-900 mb-1.5">Self-Care ♡</h3>
+                            <div class="grid grid-cols-2 gap-1.5 text-[11px] font-semibold text-purple-900">
+                                <label class="flex items-center gap-1"><input type="checkbox" id="p5Sc1" onchange="savePage5Planner()"> Take a break</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="p5Sc2" onchange="savePage5Planner()"> Do what I love</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="p5Sc3" onchange="savePage5Planner()"> Enough sleep</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="p5Sc4" onchange="savePage5Planner()"> Smile more</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE 6: KAWAII PANDA 12-MONTH CALENDAR -->
+            <section id="page-6" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-panda-bamboo" data-page="6">
+                <div class="bg-white/95 rounded-3xl p-4 border-2 border-pink-300 shadow-sm mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-3xl">🐼🎀</span>
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-pink-500">Page 6 / 199 • Kawaii Panda Edition</span>
+                            <p class="text-xs font-bold text-rose-700">Pearl & Ribbon Panda Year Calendar ✨</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="changeCalYear(-1)" class="w-8 h-8 rounded-full bg-pink-100 hover:bg-pink-200 text-pink-700 font-extrabold">−</button>
+                        <input type="number" id="calYearInput" value="2026" onchange="renderFullYearCalendar()" class="w-28 text-center font-serif-display text-2xl font-extrabold text-rose-600 bg-pink-50/80 rounded-2xl border-2 border-pink-300 py-0.5">
+                        <button type="button" onclick="changeCalYear(1)" class="w-8 h-8 rounded-full bg-pink-100 hover:bg-pink-200 text-pink-700 font-extrabold">+</button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="currentDateBadge" class="px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold text-xs">Today</span>
+                        <button type="button" onclick="jumpToCurrentYear()" class="px-3 py-1.5 rounded-full bg-pink-100 text-pink-800 font-bold text-xs border border-pink-200">Show Today 🐼</button>
+                    </div>
+                </div>
+                <div id="twelveMonthGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5"></div>
+            </section>
+
+            <!-- PAGE 7: CINNAMON ROLL PERIOD TRACKER -->
+            <section id="page-7" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between cinnamon-bakery-bg" data-page="7">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b-2 border-amber-200">
+                    <span class="text-[11px] font-extrabold text-amber-900 bg-white/90 px-3 py-1 rounded-2xl border border-amber-300">🥐 Page 7 / 199</span>
+                    <div class="text-center">
+                        <h2 class="font-kawaii text-2xl sm:text-3xl font-extrabold text-[#7c3f2c]">PERIOD TRACKER</h2>
+                        <span class="inline-block px-3 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold border border-amber-300">♡ CINNAMON ROLL • Cozy Cycle Log ♡</span>
+                    </div>
+                    <span class="text-[11px] font-bold text-rose-700 bg-white/90 px-3 py-1 rounded-2xl border border-amber-300">🐶 Before January</span>
+                </div>
+                <div class="bg-white/95 rounded-3xl border-2 border-amber-300 p-3 sm:p-4 shadow-sm overflow-x-auto my-auto">
+                    <table class="w-full text-xs border-collapse min-w-[640px]">
+                        <thead>
+                            <tr class="bg-amber-100/90 text-[#7c3f2c] font-kawaii text-xs">
+                                <th class="p-2 border border-amber-200">MONTH</th>
+                                <th class="p-2 border border-amber-200">START</th>
+                                <th class="p-2 border border-amber-200">END</th>
+                                <th class="p-2 border border-amber-200">CYCLE LENGTH</th>
+                                <th class="p-2 border border-amber-200">FLOW</th>
+                                <th class="p-2 border border-amber-200">SYMPTOMS</th>
+                                <th class="p-2 border border-amber-200">MOOD</th>
+                            </tr>
+                        </thead>
+                        <tbody id="periodTrackerBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- PAGE 8: FROSTED WINTER JANUARY 3D COVER -->
+            <section id="page-8" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-gradient-to-b from-white via-sky-50 to-blue-100/80 relative overflow-hidden" data-page="8"></section>
+
+            <!-- PAGE 9: JANUARY CALENDAR (CROSS OUT DAYS) -->
+            <section id="page-9" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-winter-bunny" data-page="9">
+                <div class="bg-white/90 rounded-3xl p-4 border-2 border-purple-300 shadow-sm mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <span class="text-[11px] font-extrabold uppercase tracking-widest text-purple-600">🐰 Page 9 / 199</span>
+                    <div class="text-center">
+                        <h2 class="font-serif-display italic text-3xl font-bold text-purple-800">🎀 January</h2>
+                        <p class="text-[11px] font-bold text-purple-600">Tap any day cell to cross off completed days ✖️💜</p>
+                    </div>
+                    <button type="button" onclick="resetJanuaryCrossedDays()" class="px-3 py-1 rounded-full bg-purple-100 hover:bg-purple-200 text-purple-700 font-bold text-xs">Clear Crosses</button>
+                </div>
+                <div class="bg-white/95 rounded-3xl border-2 border-purple-200 p-3 sm:p-4 shadow-sm mb-4">
+                    <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-serif-display italic font-bold text-white bg-gradient-to-r from-purple-400 via-indigo-400 to-purple-400 rounded-2xl py-2 mb-2.5">
+                        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                    </div>
+                    <div id="januaryCrossCalendarGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2"></div>
+                </div>
+            </section>
+
+            <!-- PAGE 10: HEART HABIT TRACKER -->
+            <section id="page-10" class="book-page hidden p-4 sm:p-7 flex flex-col justify-between bg-blush-hearts" data-page="10">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-amber-200">
+                    <span class="bg-white border border-rose-200 rounded-2xl px-3 py-1 text-[11px] font-bold text-stone-600">Page 10 / 199</span>
+                    <h2 class="font-kawaii text-2xl sm:text-3xl font-extrabold tracking-wide">
+                        <span class="text-[#7c9473]">HABIT</span> <span class="text-[#e5989b]">TRACKER</span>
+                    </h2>
+                    <span id="heartHabitProgressBadge" class="px-3 py-1 rounded-full bg-[#e5989b] text-white font-extrabold text-xs">0 Hearts Ticked</span>
+                </div>
+                <div class="bg-white rounded-3xl border-2 border-rose-200 p-3 shadow-xs mb-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-extrabold text-rose-700">💗 Tap any heart to tick your daily habit!</span>
+                        <form onsubmit="addHeartHabitRow(event)" class="flex items-center gap-1.5">
+                            <input type="text" id="newHeartHabitInput" placeholder="Add custom habit..." class="px-2.5 py-1 rounded-xl border border-rose-200 text-xs focus:outline-none">
+                            <button type="submit" class="px-3 py-1 rounded-xl bg-[#8fa382] text-white font-bold text-xs">+ Add</button>
+                        </form>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs border-collapse">
+                            <thead id="heartHabitHead"></thead>
+                            <tbody id="heartHabitBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE 11: MONTHLY BUDGET & BILLS PLANNER -->
+            <section id="page-11" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-pink-ledger" data-page="11">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-pink-300">
+                    <span class="text-[11px] font-bold uppercase tracking-widest text-rose-700">Page 11 / 199</span>
+                    <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-[#9d174d]">🎀 Monthly Budget & Bills Planner</h2>
+                    <input type="text" id="billsMonthInput" value="January 2026" oninput="saveBillsData()" class="text-xs font-extrabold text-pink-700 bg-white/90 px-3 py-1 rounded-full border border-pink-300 w-32 text-center">
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+                    <div class="bg-white/95 p-3 rounded-2xl border-2 border-pink-300">
+                        <span class="block text-[10px] font-extrabold uppercase text-rose-600">Monthly Income</span>
+                        <input type="number" id="monthlyIncomeInput" value="50000" oninput="renderBillsTracker()" class="mt-0.5 w-full font-extrabold text-base text-emerald-700 bg-pink-50/70 rounded-lg px-2 py-0.5">
+                    </div>
+                    <div class="bg-white/95 p-3 rounded-2xl border-2 border-pink-300">
+                        <span class="block text-[10px] font-extrabold uppercase text-rose-600">Total Bills</span>
+                        <p id="billsTotalAmt" class="mt-0.5 font-extrabold text-base text-rose-800">₹0</p>
+                    </div>
+                    <div class="bg-white/95 p-3 rounded-2xl border-2 border-pink-300">
+                        <span class="block text-[10px] font-extrabold uppercase text-rose-600">Paid So Far</span>
+                        <p id="billsPaidAmt" class="mt-0.5 font-extrabold text-base text-emerald-600">₹0</p>
+                    </div>
+                    <div class="bg-white/95 p-3 rounded-2xl border-2 border-pink-300">
+                        <span class="block text-[10px] font-extrabold uppercase text-rose-600">Money Left</span>
+                        <p id="billsRemainingIncome" class="mt-0.5 font-extrabold text-base text-purple-700">₹50,000</p>
+                    </div>
+                </div>
+                <div class="flex-1 bg-[#ffd1df]/75 rounded-3xl p-4 sm:p-5 border-2 border-white flex flex-col justify-between">
+                    <div id="billsRowsContainer" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+                    <div class="mt-4 pt-3 border-t border-white/80 flex justify-between items-center">
+                        <button type="button" onclick="addBillRow()" class="px-4 py-1.5 rounded-full bg-white text-[#9d174d] font-extrabold text-xs">+ Add Bill Row</button>
+                        <span class="px-3.5 py-1.5 rounded-full bg-[#fb7185] text-white font-extrabold text-xs">Unpaid Remaining: <span id="billsUnpaidAmt">₹0</span></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE 12: MOOD TRACKER -->
+            <section id="page-12" class="book-page hidden p-4 sm:p-7 flex flex-col justify-between sage-gingham-bg" data-page="12">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <span class="bg-white/95 border-2 border-[#9db493] rounded-3xl px-3.5 py-1.5 text-[11px] font-extrabold text-[#5c7453]">🐰 Page 12 / 199</span>
+                    <div class="bg-white/95 border-2 border-[#9db493] rounded-3xl px-6 py-2 text-center">
+                        <h2 class="font-kawaii text-2xl sm:text-3xl font-extrabold text-[#5c7453]">🎀 Mood Tracker</h2>
+                        <span class="text-[11px] font-bold text-[#4b6143]">Be kind to your mind ♡</span>
+                    </div>
+                    <span class="bg-white/95 border-2 border-[#9db493] rounded-3xl px-3.5 py-1.5 text-[11px] font-bold text-[#5c7453]">You're enough ♡ 🐰</span>
+                </div>
+                <div class="bg-white/95 rounded-3xl border-2 border-[#9db493] p-3.5 shadow-xs my-2">
+                    <div id="moodTracker3ColGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                </div>
+                <div class="bg-white/95 rounded-3xl border-2 border-[#9db493] p-3 text-center text-xs font-extrabold">
+                    <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 mr-2">🐰💚 Happy</span>
+                    <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 mr-2">🐰💙 Calm</span>
+                    <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 mr-2">🐰💛 Tired</span>
+                    <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 mr-2">🐰💜 Sad</span>
+                    <span class="px-3 py-1 rounded-full bg-rose-100 text-rose-800">🐰❤️ Angry</span>
+                </div>
+            </section>
+
+            <!-- PAGE 13: SLEEP TRACKER -->
+            <section id="page-13" class="book-page hidden p-4 sm:p-7 flex flex-col justify-between bg-kuromi-night" data-page="13">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <span class="bg-white/90 px-3 py-1.5 rounded-2xl border-2 border-purple-400 text-[11px] font-extrabold text-purple-800">😈 Page 13 / 199</span>
+                    <div class="bg-white/95 border-2 border-purple-400 rounded-3xl px-6 py-2 text-center">
+                        <h2 class="font-kawaii text-2xl sm:text-3xl font-extrabold text-slate-900">SLEEP TRACKER</h2>
+                        <p class="text-[11px] font-extrabold text-purple-700">💜 SWEET DREAMS, EVERY NIGHT 💜</p>
+                    </div>
+                    <span id="avgSleepHoursBadge" class="bg-white/90 px-3 py-1.5 rounded-2xl border-2 border-purple-400 text-xs font-extrabold text-purple-800">Avg: 0.0 hrs</span>
+                </div>
+                <div class="bg-white/95 rounded-3xl border-2 border-purple-400 p-3 shadow-xs overflow-x-auto max-h-[420px]">
+                    <table class="w-full text-xs border-collapse">
+                        <thead class="sticky top-0 bg-purple-100 text-purple-900 font-extrabold">
+                            <tr>
+                                <th class="p-1.5 border border-purple-200">DATE</th>
+                                <th class="p-1.5 border border-purple-200">TIME ASLEEP</th>
+                                <th class="p-1.5 border border-purple-200">TIME AWAKE</th>
+                                <th class="p-1.5 border border-purple-200">TOTAL HRS</th>
+                                <th class="p-1.5 border border-purple-200">QUALITY (1–5 ★)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sleepTrackerBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- PAGE 14: HABIT TRACKER GRAPHICAL ANALYTICS -->
+            <section id="page-14" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-analytics-grid" data-page="14">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-2 border-b border-rose-200">
+                    <span class="text-[11px] font-extrabold uppercase tracking-widest text-rose-600">Page 14 / 199</span>
+                    <h2 class="font-kawaii text-2xl sm:text-3xl font-extrabold text-stone-800">📊 Habit Tracker Graphical Analysis</h2>
+                    <button type="button" onclick="renderHabitAnalyticsCharts()" class="px-3 py-1 rounded-full bg-rose-500 text-white font-bold text-xs">🔄 Refresh</button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+                    <div class="bg-white rounded-2xl p-3 border-2 border-rose-200 text-center">
+                        <span class="text-[10px] font-extrabold uppercase text-rose-500">Hearts Completed</span>
+                        <p id="kpiTotalHearts" class="text-2xl font-kawaii font-extrabold text-rose-700">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 border-2 border-emerald-200 text-center">
+                        <span class="text-[10px] font-extrabold uppercase text-emerald-600">Completion Rate</span>
+                        <p id="kpiCompletionPct" class="text-2xl font-kawaii font-extrabold text-emerald-700">0%</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 border-2 border-purple-200 text-center">
+                        <span class="text-[10px] font-extrabold uppercase text-purple-600">Top Habit</span>
+                        <p id="kpiTopHabit" class="text-sm font-kawaii font-extrabold text-purple-800 truncate">-</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 border-2 border-amber-200 text-center">
+                        <span class="text-[10px] font-extrabold uppercase text-amber-600">Most Active Day</span>
+                        <p id="kpiBestDay" class="text-lg font-kawaii font-extrabold text-amber-700">Day 1</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-center">
+                    <div class="lg:col-span-7 bg-white rounded-3xl p-4 border-2 border-rose-200"><div class="h-64"><canvas id="habitBarChartCanvas"></canvas></div></div>
+                    <div class="lg:col-span-5 bg-white rounded-3xl p-4 border-2 border-emerald-200"><div class="h-64"><canvas id="habitDoughnutChartCanvas"></canvas></div></div>
+                </div>
+            </section>
+
+            <!-- PAGE 15: 30 DAY SQUAT CHALLENGE -->
+            <section id="page-15" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-fitness-stripe" data-page="15">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-rose-200">
+                    <span class="text-[11px] font-extrabold uppercase tracking-widest text-rose-600">🏋️‍♀️ Page 15 / 199</span>
+                    <div class="text-center">
+                        <h2 class="font-serif-display text-2xl sm:text-3xl font-extrabold text-stone-800">30 DAY SQUAT CHALLENGE</h2>
+                        <span class="text-[10px] font-extrabold tracking-widest text-rose-700">STRONGER • FITTER • HAPPIER</span>
+                    </div>
+                    <span id="squatProgressBadge" class="px-3 py-1 rounded-full bg-rose-500 text-white font-extrabold text-xs">0 / 30 Days</span>
+                </div>
+                <div id="squatChallengeGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 my-auto"></div>
+            </section>
+
+            <!-- PAGE 16: 30 DAYS WORKOUTS CHALLENGE -->
+            <section id="page-16" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-lavender-lace" data-page="16">
+                <div class="text-center mb-3">
+                    <span class="text-[11px] font-extrabold uppercase tracking-widest text-purple-500">Page 16 / 199</span>
+                    <h2 class="font-kawaii text-2xl sm:text-3xl font-extrabold text-purple-600">💪 30 Days Workouts Challenge</h2>
+                    <span id="wcHeartsCountBadge" class="inline-block mt-1 px-3 py-0.5 rounded-full bg-purple-100 text-purple-800 text-xs font-bold">0 / 30 Hearts Filled</span>
+                </div>
+                <div id="workoutChallengeHeartsGrid" class="grid grid-cols-5 gap-3 sm:gap-4 max-w-2xl mx-auto w-full my-auto py-2"></div>
+            </section>
+
+            <!-- PAGE 17: HYDRATE 30-DAY WATER TRACKER -->
+            <section id="page-17" class="book-page hidden p-4 sm:p-7 flex flex-col justify-between bg-aqua-droplets" data-page="17">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <span class="text-[10px] font-bold text-purple-800 bg-purple-100 px-3 py-1 rounded-2xl">🧴 Page 17 / 199</span>
+                    <h2 class="font-kawaii text-2xl sm:text-3xl font-extrabold text-[#6d4c41]">~ HYDRATE ♡ 30-DAY WATER TRACKER ~</h2>
+                    <span id="waterTotalDropsBadge" class="text-[10px] font-extrabold text-sky-800 bg-sky-100 px-3 py-1 rounded-2xl">0 Droplets</span>
+                </div>
+                <div id="hydrate30DayGrid" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-6 gap-2 my-auto"></div>
+            </section>
+
+            <!-- PAGE 18: CIRCULAR 31-DAY STEP TRACKER -->
+            <section id="page-18" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-walking-track border-4 border-rose-200/70" data-page="18">
+                <div class="text-center mb-2">
+                    <span class="text-[11px] font-extrabold uppercase tracking-widest text-rose-400">Page 18 / 199</span>
+                    <h2 class="font-serif-display text-3xl sm:text-4xl font-bold text-[#7f4f4f]">👟 Step Tracker</h2>
+                </div>
+                <div class="relative w-72 h-72 sm:w-80 sm:h-80 mx-auto my-2 flex items-center justify-center">
+                    <div id="stepWheelRing" class="absolute inset-0"></div>
+                    <div class="w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-rose-50 border-4 border-[#7f4f4f] flex flex-col items-center justify-center text-center z-10">
+                        <span class="text-4xl">👟</span>
+                        <span id="stepWheelSummary" class="text-[11px] font-extrabold text-[#7f4f4f] mt-1">0 / 31 Days</span>
+                    </div>
+                </div>
+                <div class="max-w-xl mx-auto w-full bg-rose-100/80 border-2 border-rose-300 rounded-2xl p-3">
+                    <div id="stepTierSelector" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-extrabold text-[#7f4f4f]"></div>
+                </div>
+            </section>
+
+            <!-- PAGE 19: 30 DAYS NO SUGAR CHALLENGE -->
+            <section id="page-19" class="book-page hidden p-4 sm:p-7 flex flex-col justify-between bg-fresh-fruit" data-page="19">
+                <div class="text-center mb-2">
+                    <span class="text-[10px] font-extrabold uppercase tracking-widest text-rose-500">Page 19 / 199</span>
+                    <h2 class="font-kawaii text-2xl sm:text-3xl font-extrabold text-stone-800">30 DAYS <span class="text-rose-600">NO SUGAR</span> 🚫🍬</h2>
+                </div>
+                <div id="noSugar30Grid" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-6 gap-2 my-auto"></div>
+                <div class="mt-3 bg-rose-50/90 border border-rose-200 rounded-2xl p-2.5 flex justify-between items-center text-xs">
+                    <span class="font-extrabold text-rose-700">Stronger You, Better You 💖</span>
+                    <span id="noSugarCountBadge" class="font-extrabold text-emerald-700">0 / 30 Days</span>
+                </div>
+            </section>
+
+            <!-- PAGE 20: 31-DAY NO FAST FOOD CHALLENGE -->
+            <section id="page-20" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-fresh-fruit" data-page="20">
+                <div class="text-center mb-3">
+                    <span class="text-[10px] font-extrabold uppercase tracking-widest text-pink-500">Page 20 / 199</span>
+                    <h2 class="font-handwriting text-4xl sm:text-5xl font-bold text-slate-900">🥗 No Fast Food Challenge</h2>
+                </div>
+                <div id="noFastFoodCirclesGrid" class="grid grid-cols-6 gap-3 max-w-xl mx-auto w-full my-auto py-2"></div>
+            </section>
+
+            <!-- PAGE 21: 30-DAY FITNESS & WORKOUT TRACKER -->
+            <section id="page-21" class="book-page hidden p-4 sm:p-7 flex flex-col justify-between bg-fitness-stripe" data-page="21">
+                <div class="text-center mb-3">
+                    <span class="text-[10px] font-extrabold uppercase tracking-widest text-rose-600">Page 21 / 199</span>
+                    <h2 class="font-serif-display italic text-3xl font-bold text-[#6b2d3e]">🎀 30-Day Fitness Challenge ♡</h2>
+                    <p id="fitness30Summary" class="text-xs font-extrabold text-rose-700 mt-1">0 / 30 Workouts Completed</p>
+                </div>
+                <div id="fitness30DaysGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2 my-auto"></div>
+            </section>
+
+            <!-- PAGE 22: MOVIE RATING TRACKER -->
+            <section id="page-22" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-cinema-curtain" data-page="22">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-2 border-b-2 border-slate-300">
+                    <span class="text-[11px] font-extrabold uppercase tracking-widest text-slate-600">🎬 Page 22 / 199</span>
+                    <div class="text-center">
+                        <h2 class="font-kawaii text-2xl sm:text-3xl font-extrabold text-slate-900">MOVIE RATING <span class="font-handwriting text-4xl text-pink-600">Tracker</span></h2>
+                    </div>
+                    <button type="button" onclick="addMovieCard()" class="px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-bold text-xs hover:bg-pink-600 transition">+ Add Movie</button>
+                </div>
+                <div id="movieClapperGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 my-auto"></div>
+            </section>
+
+            <!-- PAGE 23: PLACES VISITED THIS MONTH -->
+            <section id="page-23" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-slate-950 text-white relative overflow-hidden" data-page="23">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-2 border-b border-amber-300/30">
+                    <span class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">✨ Page 23 / 199</span>
+                    <h2 class="font-serif-display italic text-2xl sm:text-3xl font-bold text-amber-200">⭐ Places Visited This Month ⭐</h2>
+                    <span class="text-xs font-bold text-pink-300">Tap Polaroids to Upload</span>
+                </div>
+                <div id="placesVisitedGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-3 my-auto"></div>
+            </section>
+
+            <!-- PAGE 24: MEMORIES OF THE MONTH SCRAPBOOK -->
+            <section id="page-24" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-vision-clouds" data-page="24">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <span class="text-[11px] font-extrabold uppercase tracking-widest text-pink-600">🦋 Page 24 / 199</span>
+                    <div class="px-6 py-1.5 rounded-full bg-pink-200/90 border-2 border-pink-300">
+                        <h2 class="font-kawaii text-xl sm:text-2xl font-extrabold text-rose-800">🌸 Memories of the Month 🌸</h2>
+                    </div>
+                    <span class="text-xs font-bold text-purple-600">Spiral Scrapbook</span>
+                </div>
+                <div id="monthScrapbookGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 my-auto"></div>
+            </section>
+
+            <!-- DYNAMIC MONTHLY COVERS & DUPLICATE SUITES CONTAINER (PAGES 25 - 199) -->
+            <div id="dynamicMonthlySuitesContainer"></div>
+
+            <!-- PAGE 200: WHOLE-PROCESS ANALYSIS, OVERALL SCORE & GRAPHICAL REPRESENTATION -->
+            <section id="page-200" class="book-page hidden p-5 sm:p-8 flex flex-col justify-between bg-analytics-grid" data-page="200">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-2 border-b-2 border-pink-200">
+                    <span class="text-[11px] font-extrabold uppercase tracking-widest text-pink-600 bg-white px-3 py-1 rounded-full border border-pink-200">🏆 Page 200 / 200 • Whole-Process Score</span>
+                    <div class="text-center">
+                        <h2 class="font-kawaii text-2xl sm:text-3xl font-extrabold bg-gradient-to-r from-pink-600 via-purple-600 to-rose-500 bg-clip-text text-transparent">
+                            ✨ Whole-Process Life & Habit Score ✨
+                        </h2>
+                        <p class="text-[11px] font-bold text-slate-600">Complete Cross-Journal Calculation Across All Trackers, Challenges & All 12 Months</p>
+                    </div>
+                    <button type="button" onclick="renderYearEndMonthlyAnalysis()" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-purple-500 text-white font-bold text-xs shadow-xs hover:scale-105 transition">
+                        🔄 Recalculate Score
+                    </button>
+                </div>
+
+                <!-- Master Holistic Score Banner + 4 KPI Cards -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 mb-4">
+                    <div class="lg:col-span-4 bg-gradient-to-br from-pink-500 via-rose-500 to-purple-600 text-white rounded-3xl p-4 shadow-md flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">Master Process Score</span>
+                            <div class="flex items-baseline gap-1.5 mt-1">
+                                <p id="masterHolisticScore" class="text-4xl font-kawaii font-extrabold">0</p>
+                                <span class="text-xs font-bold text-pink-100">/ 1,000 pts</span>
+                            </div>
+                            <p id="masterRankLabel" class="text-xs font-bold text-amber-200 mt-0.5">🌱 Rising Star • Keep Going!</p>
+                        </div>
+                        <div class="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-xs border-2 border-white/50 flex flex-col items-center justify-center">
+                            <span class="text-[9px] font-extrabold uppercase">Grade</span>
+                            <span id="masterLetterGrade" class="font-kawaii text-2xl font-extrabold text-amber-200">B+</span>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="bg-white/95 rounded-2xl p-3 border-2 border-pink-200 text-center shadow-2xs flex flex-col justify-center">
+                            <span class="text-[10px] font-extrabold uppercase text-pink-600">Best Month</span>
+                            <p id="annualBestMonth" class="text-base font-kawaii font-extrabold text-rose-700 mt-0.5">January</p>
+                        </div>
+                        <div class="bg-white/95 rounded-2xl p-3 border-2 border-emerald-200 text-center shadow-2xs flex flex-col justify-center">
+                            <span class="text-[10px] font-extrabold uppercase text-emerald-600">Overall Consistency</span>
+                            <p id="annualAvgScore" class="text-xl font-kawaii font-extrabold text-emerald-700 mt-0.5">0%</p>
+                        </div>
+                        <div class="bg-white/95 rounded-2xl p-3 border-2 border-purple-200 text-center shadow-2xs flex flex-col justify-center">
+                            <span class="text-[10px] font-extrabold uppercase text-purple-600">Completed Actions</span>
+                            <p id="annualTotalActions" class="text-xl font-kawaii font-extrabold text-purple-800 mt-0.5">0</p>
+                        </div>
+                        <div class="bg-white/95 rounded-2xl p-3 border-2 border-amber-200 text-center shadow-2xs flex flex-col justify-center">
+                            <span class="text-[10px] font-extrabold uppercase text-amber-600">Active Modules</span>
+                            <p id="annualTrackersActive" class="text-xl font-kawaii font-extrabold text-amber-700 mt-0.5">0 / 8</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3-Chart Graphical Representation Suite -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
+                    <div class="lg:col-span-5 bg-white/95 rounded-3xl p-4 border-2 border-pink-200 shadow-xs">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-kawaii text-sm font-extrabold text-pink-700">📈 Month-by-Month Score (Jan – Dec)</h3>
+                            <span class="text-[10px] font-bold text-slate-400">Bar + Trend</span>
+                        </div>
+                        <div class="h-56">
+                            <canvas id="yearMonthlyTrendChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-4 bg-white/95 rounded-3xl p-4 border-2 border-rose-200 shadow-xs">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-kawaii text-sm font-extrabold text-rose-700">📊 Process Category Score (%)</h3>
+                            <span class="text-[10px] font-bold text-slate-400">All Trackers</span>
+                        </div>
+                        <div class="h-56">
+                            <canvas id="wholeProcessCategoryChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-3 bg-white/95 rounded-3xl p-4 border-2 border-purple-200 shadow-xs">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-kawaii text-sm font-extrabold text-purple-700">🕸️ Holistic Radar</h3>
+                            <span class="text-[10px] font-bold text-slate-400">Balance</span>
+                        </div>
+                        <div class="h-56">
+                            <canvas id="yearCategoryRadarChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Process Category Scorecard -->
+                <div class="bg-white/95 rounded-3xl p-3.5 border-2 border-purple-200 mb-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-extrabold text-purple-800">🏅 Whole-Process Category Score Breakdown (Weighted to 1,000 Pts)</span>
+                        <span id="processSummaryInsight" class="text-[11px] font-bold text-pink-600">Keep ticking habits & challenges to level up your rank!</span>
+                    </div>
+                    <div id="wholeProcessScoreGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                </div>
+
+                <!-- Month-by-Month Scorecards -->
+                <div class="bg-white/90 rounded-3xl p-3.5 border-2 border-rose-200">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-extrabold text-rose-800">🗓️ Quick Jump & Month-by-Month Breakdown</span>
+                        <span class="text-[11px] font-semibold text-slate-500">Click any month card to open its trackers</span>
+                    </div>
+                    <div id="yearMonthBreakdownCards" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2"></div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <footer id="bottomNavFooter" class="w-full max-w-6xl mt-5 flex flex-wrap items-center justify-center gap-1.5 bg-white/90 backdrop-blur-md px-3 sm:px-5 py-3 rounded-2xl shadow-md border border-pink-200/70"></footer>
+
+    <script>
+        // ==========================================
+        // 0. CORE PAGE NAVIGATION, AUDIO & PAGE 1 COVER HELPERS
+        // ==========================================
+        const TOTAL_PAGES = 200;
+        let currentPage = 1;
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function playFlipSound(freq = 520) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(freq * 1.4, audioCtx.currentTime + 0.09);
+                gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.12);
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundToggleBtn');
+            if (btn) btn.textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function updateNavDots() {
+            const topInd = document.getElementById('topPageIndicator');
+            if (topInd) topInd.textContent = `Page ${currentPage} / ${TOTAL_PAGES}`;
+            document.querySelectorAll('.nav-page-pill').forEach(btn => {
+                const p = Number(btn.dataset.targetPage);
+                if (p === currentPage) {
+                    btn.classList.add('bg-pink-500', 'text-white', 'border-pink-500');
+                    btn.classList.remove('bg-pink-50', 'text-pink-700');
+                } else {
+                    btn.classList.remove('bg-pink-500', 'text-white', 'border-pink-500');
+                    btn.classList.add('bg-pink-50', 'text-pink-700');
+                }
+            });
+        }
+
+        function goToPage(pageNum, dir = 'next') {
+            const target = Math.max(1, Math.min(TOTAL_PAGES, Number(pageNum) || 1));
+            document.querySelectorAll('.book-page').forEach(sec => {
+                sec.classList.add('hidden');
+                sec.classList.remove('flip-next-enter', 'flip-prev-enter');
+            });
+            const nextSec = document.getElementById(`page-${target}`);
+            if (nextSec) {
+                nextSec.classList.remove('hidden');
+                nextSec.classList.add(dir === 'prev' ? 'flip-prev-enter' : 'flip-next-enter');
+            }
+            currentPage = target;
+            playFlipSound(dir === 'prev' ? 460 : 560);
+            updateNavDots();
+            if (target === 14) renderHabitAnalyticsCharts();
+            if (target === 200) renderYearEndMonthlyAnalysis();
+        }
+
+        function nextPage() {
+            goToPage(currentPage < TOTAL_PAGES ? currentPage + 1 : 1, 'next');
+        }
+
+        function prevPage() {
+            goToPage(currentPage > 1 ? currentPage - 1 : TOTAL_PAGES, 'prev');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+            if (e.key === 'ArrowRight') nextPage();
+            if (e.key === 'ArrowLeft') prevPage();
+        });
+
+        window.tiltPage1Cover = function(e) {
+            const card = document.getElementById('page-1');
+            if (!card) return;
+            const rect = card.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width - 0.5) * 6;
+            const y = ((e.clientY - rect.top) / rect.height - 0.5) * -6;
+            card.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`;
+        };
+
+        window.resetPage1Cover = function() {
+            const card = document.getElementById('page-1');
+            if (card) card.style.transform = 'rotateY(0deg) rotateX(0deg)';
+        };
+
+        function burstPage1Sparkles(e) {
+            playFlipSound(740);
+            const icons = ['💖', '✨', '🌸', '🎀', '🧸', '⭐', '🍓'];
+            const cx = e?.clientX || window.innerWidth / 2;
+            const cy = e?.clientY || window.innerHeight / 2;
+            for (let i = 0; i < 10; i++) {
+                const span = document.createElement('span');
+                span.className = 'sparkle-burst-item';
+                span.textContent = icons[i % icons.length];
+                span.style.left = `${cx}px`;
+                span.style.top = `${cy}px`;
+                const angle = (Math.PI * 2 * i) / 10;
+                const dist = 55 + Math.random() * 55;
+                span.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                span.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+                document.body.appendChild(span);
+                setTimeout(() => span.remove(), 900);
+            }
+        }
+
+        function savePage1CoverData() {
+            const payload = {
+                title: document.getElementById('p1CoverTitle')?.value || '',
+                l1: document.getElementById('p1Line1')?.value || '',
+                l2: document.getElementById('p1Line2')?.value || '',
+                l3: document.getElementById('p1Line3')?.value || ''
+            };
+            localStorage.setItem('journal_p1_cover', JSON.stringify(payload));
+        }
+
+        function loadPage1CoverData() {
+            try {
+                const raw = JSON.parse(localStorage.getItem('journal_p1_cover') || 'null');
+                if (!raw) return;
+                if (raw.title && document.getElementById('p1CoverTitle')) document.getElementById('p1CoverTitle').value = raw.title;
+                if (raw.l1 && document.getElementById('p1Line1')) document.getElementById('p1Line1').value = raw.l1;
+                if (raw.l2 && document.getElementById('p1Line2')) document.getElementById('p1Line2').value = raw.l2;
+                if (raw.l3 && document.getElementById('p1Line3')) document.getElementById('p1Line3').value = raw.l3;
+            } catch (e) {}
+        }
+
+        function savePage1Intention() {
+            const val = document.getElementById('page1Intention')?.value || '';
+            localStorage.setItem('journal_p1_intention', val);
+        }
+
+        // ==========================================
+        // 1. STATE & DATA STORES FOR ALL TRACKERS
+        // ==========================================
+        let visionData = JSON.parse(localStorage.getItem('journal_vision_v2') || 'null') || [
+            { title: 'Dream Career & Study', tag: '🎯 Goals', img: '', note: 'Stay consistent & shine bright!' },
+            { title: 'Travel & Cozy Places', tag: '✈️ Travel', img: '', note: 'Explore dreamy cafés & cherry blossoms' },
+            { title: 'Healthy Body & Glow', tag: '🧘‍♀️ Wellness', img: '', note: 'Hydrate, stretch & sleep 8 hours' },
+            { title: 'Aesthetic Cozy Home', tag: '🏡 Lifestyle', img: '', note: 'Soft pastel desk & fresh flowers' }
+        ];
+
+        function renderVisionBoard() {
+            const grid = document.getElementById('visionGrid');
+            if (!grid) return;
+            grid.innerHTML = visionData.map((item, idx) => `
+                <div class="bg-white/95 rounded-3xl p-3.5 border-2 border-pink-200 shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-extrabold">${item.tag}</span>
+                        <label class="cursor-pointer text-[11px] font-bold text-purple-600 hover:underline">
+                            📷 Upload
+                            <input type="file" accept="image/*" class="hidden" onchange="uploadVisionImg(event, ${idx})">
+                        </label>
+                    </div>
+                    <div class="h-36 rounded-2xl bg-gradient-to-br from-pink-50 via-purple-50 to-sky-50 border-2 border-dashed border-pink-200 overflow-hidden flex items-center justify-center mb-2">
+                        ${item.img ? `<img src="${item.img}" class="w-full h-full object-cover">` : `<span class="text-3xl">✨📸✨</span>`}
+                    </div>
+                    <input type="text" value="${item.title}" oninput="visionData[${idx}].title=this.value; localStorage.setItem('journal_vision_v2', JSON.stringify(visionData))" class="font-kawaii font-bold text-sm text-rose-800 bg-transparent focus:outline-none">
+                    <input type="text" value="${item.note}" oninput="visionData[${idx}].note=this.value; localStorage.setItem('journal_vision_v2', JSON.stringify(visionData))" class="text-xs text-slate-500 bg-transparent mt-0.5 focus:outline-none">
+                </div>
+            `).join('');
+        }
+
+        function uploadVisionImg(e, idx) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                visionData[idx].img = reader.result;
+                localStorage.setItem('journal_vision_v2', JSON.stringify(visionData));
+                renderVisionBoard();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearVisionBoard() {
+            visionData.forEach(v => v.img = '');
+            localStorage.setItem('journal_vision_v2', JSON.stringify(visionData));
+            renderVisionBoard();
+        }
+
+        // Page 3: 3D Bookshelf
+        let shelfBooks = JSON.parse(localStorage.getItem('journal_shelf_books') || '{}');
+        function renderBookshelf() {
+            const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+            const icons = ['🕯️','☕','🪴','🏺','📷','💐','👓','🌿','🪴','🖼️','🌸','🕯️'];
+            const grid = document.getElementById('twelveMonthBookshelves');
+            let count = 0;
+            Object.values(shelfBooks).forEach(v => { if (v && v.trim()) count++; });
+            const badge = document.getElementById('booksCompletedBadge');
+            if (badge) badge.textContent = `${count} Books Logged`;
+            if (!grid) return;
+            grid.innerHTML = months.map((m, mIdx) => `
+                <div class="bg-white/90 rounded-2xl p-3 border border-rose-200 flex flex-col justify-end">
+                    <div class="flex items-end justify-center gap-1.5 h-24 px-2">
+                        ${[0,1,2].map(bIdx => {
+                            const val = shelfBooks[`${mIdx}_${bIdx}`] || '';
+                            return `<div onclick="editShelfBook(${mIdx}, ${bIdx})" title="${val || 'Click to add book title'}" class="book-spine-3d ${val ? 'filled-book' : ''} w-8 h-20 rounded-t-md cursor-pointer flex items-center justify-center p-0.5 overflow-hidden">
+                                <span class="text-[8px] font-extrabold text-rose-900 text-center leading-tight line-clamp-3">${val || '+'}</span>
+                            </div>`;
+                        }).join('')}
+                        <span class="text-2xl ml-1">${icons[mIdx]}</span>
+                    </div>
+                    <div class="shelf-plank-3d rounded-xl py-1 text-center font-serif-display italic font-bold text-xs text-rose-950">${m}</div>
+                </div>
+            `).join('');
+        }
+
+        function editShelfBook(mIdx, bIdx) {
+            const key = `${mIdx}_${bIdx}`;
+            const cur = shelfBooks[key] || '';
+            const next = window.prompt('Enter book title for this spine:', cur);
+            if (next !== null) {
+                shelfBooks[key] = next.trim();
+                localStorage.setItem('journal_shelf_books', JSON.stringify(shelfBooks));
+                renderBookshelf();
+            }
+        }
+
+        // Page 4: Kawaii Notes
+        let noteSheets = JSON.parse(localStorage.getItem('journal_kawaii_notes') || 'null') || [
+            { id: 1, title: 'My Sweet Thoughts 🧸', date: new Date().toISOString().slice(0,10), body: 'Today I am grateful for cozy mornings and small wins! 💖', template: 'lined', font: 'font-kawaii' }
+        ];
+        let activeNoteId = noteSheets[0]?.id || 1;
+
+        function renderKawaiiNotes() {
+            const tabs = document.getElementById('noteTabsContainer');
+            const active = noteSheets.find(n => n.id === activeNoteId) || noteSheets[0];
+            if (!active) return;
+            activeNoteId = active.id;
+            if (tabs) {
+                tabs.innerHTML = noteSheets.map((n, i) => `
+                    <button type="button" onclick="activeNoteId=${n.id}; renderKawaiiNotes()" class="px-3 py-1 rounded-full text-xs font-bold border ${n.id === activeNoteId ? 'bg-pink-500 text-white border-pink-500' : 'bg-white text-pink-700 border-pink-200'}">
+                        Sheet ${i + 1}
+                    </button>
+                `).join('');
+            }
+            const titleEl = document.getElementById('noteTitleInput');
+            const dateEl = document.getElementById('noteDateInput');
+            const bodyEl = document.getElementById('noteBodyInput');
+            if (titleEl) titleEl.value = active.title || '';
+            if (dateEl) dateEl.value = active.date || '';
+            if (bodyEl) {
+                bodyEl.value = active.body || '';
+                bodyEl.className = `w-full flex-1 bg-transparent resize-none focus:outline-none text-slate-700 text-base p-2 rounded-xl ${active.template === 'grid' ? 'paper-grid' : active.template === 'plain' ? '' : 'paper-lined'} ${active.font || 'font-kawaii'}`;
+            }
+        }
+
+        function saveActiveNoteContent() {
+            const active = noteSheets.find(n => n.id === activeNoteId);
+            if (!active) return;
+            active.title = document.getElementById('noteTitleInput')?.value || '';
+            active.date = document.getElementById('noteDateInput')?.value || '';
+            active.body = document.getElementById('noteBodyInput')?.value || '';
+            localStorage.setItem('journal_kawaii_notes', JSON.stringify(noteSheets));
+        }
+
+        function updateCurrentNoteStyle() {
+            const active = noteSheets.find(n => n.id === activeNoteId);
+            if (!active) return;
+            active.template = document.getElementById('noteTemplateSelect')?.value || 'lined';
+            active.font = document.getElementById('noteFontSelect')?.value || 'font-kawaii';
+            localStorage.setItem('journal_kawaii_notes', JSON.stringify(noteSheets));
+            renderKawaiiNotes();
+        }
+
+        function stampEmojiToNote(emoji) {
+            const bodyEl = document.getElementById('noteBodyInput');
+            if (!bodyEl) return;
+            bodyEl.value += ` ${emoji}`;
+            saveActiveNoteContent();
+        }
+
+        function addNoteSheet() {
+            const id = Date.now();
+            noteSheets.push({ id, title: `Note Sheet ${noteSheets.length + 1} 🌸`, date: new Date().toISOString().slice(0,10), body: '', template: 'lined', font: 'font-kawaii' });
+            activeNoteId = id;
+            localStorage.setItem('journal_kawaii_notes', JSON.stringify(noteSheets));
+            renderKawaiiNotes();
+        }
+
+        function deleteCurrentNoteSheet() {
+            if (noteSheets.length <= 1) return;
+            noteSheets = noteSheets.filter(n => n.id !== activeNoteId);
+            activeNoteId = noteSheets[0].id;
+            localStorage.setItem('journal_kawaii_notes', JSON.stringify(noteSheets));
+            renderKawaiiNotes();
+        }
+
+        // Page 5: My Planner
+        let currentP5Date = new Date().toISOString().slice(0, 10);
+        let p5Store = JSON.parse(localStorage.getItem('journal_p5_store') || '{}');
+
+        function loadPage5Planner(dateStr) {
+            currentP5Date = dateStr || currentP5Date;
+            const dateInput = document.getElementById('p5DateInput');
+            if (dateInput) dateInput.value = currentP5Date;
+            const d = p5Store[currentP5Date] || { prio1: '', prio2: '', prio3: '', todos: Array(6).fill({ text: '', done: false }), mealB: '', mealL: '', mealD: '', sched: {}, notes: '', water: 0, sc: [false,false,false,false] };
+            if (document.getElementById('p5Prio1')) document.getElementById('p5Prio1').value = d.prio1 || '';
+            if (document.getElementById('p5Prio2')) document.getElementById('p5Prio2').value = d.prio2 || '';
+            if (document.getElementById('p5Prio3')) document.getElementById('p5Prio3').value = d.prio3 || '';
+            if (document.getElementById('p5MealB')) document.getElementById('p5MealB').value = d.mealB || '';
+            if (document.getElementById('p5MealL')) document.getElementById('p5MealL').value = d.mealL || '';
+            if (document.getElementById('p5MealD')) document.getElementById('p5MealD').value = d.mealD || '';
+            if (document.getElementById('p5Notes')) document.getElementById('p5Notes').value = d.notes || '';
+
+            const todoBox = document.getElementById('p5TodoRows');
+            if (todoBox) {
+                todoBox.innerHTML = Array.from({ length: 6 }, (_, i) => {
+                    const t = d.todos?.[i] || { text: '', done: false };
+                    return `<div class="flex items-center gap-1.5">
+                        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleP5Todo(${i}, this.checked)">
+                        <input type="text" value="${t.text || ''}" oninput="editP5Todo(${i}, this.value)" placeholder="Task ${i+1}..." class="flex-1 bg-purple-50/60 rounded px-2 py-0.5 text-xs focus:outline-none">
+                    </div>`;
+                }).join('');
+            }
+
+            const schedBox = document.getElementById('p5ScheduleRows');
+            if (schedBox) {
+                const hours = ['6 AM','7 AM','8 AM','9 AM','10 AM','11 AM','12 PM','1 PM','2 PM','3 PM','4 PM','5 PM','6 PM','7 PM','8 PM'];
+                schedBox.innerHTML = hours.map(h => `
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="w-12 font-bold text-purple-700">${h}</span>
+                        <input type="text" value="${d.sched?.[h] || ''}" oninput="editP5Sched('${h}', this.value)" class="flex-1 bg-pink-50/60 rounded px-2 py-0.5 focus:outline-none">
+                    </div>
+                `).join('');
+            }
+
+            const waterBox = document.getElementById('p5WaterCups');
+            const waterLbl = document.getElementById('p5WaterLabel');
+            const wCount = d.water || 0;
+            if (waterLbl) waterLbl.textContent = `${wCount} / 10`;
+            if (waterBox) {
+                waterBox.innerHTML = Array.from({ length: 10 }, (_, i) => `
+                    <button type="button" onclick="setP5Water(${i + 1})" class="text-lg transition hover:scale-110">${i < wCount ? '🥤' : '🥛'}</button>
+                `).join('');
+            }
+        }
+
+        function savePage5Planner() {
+            const d = p5Store[currentP5Date] || { todos: Array.from({length:6}, ()=>({text:'',done:false})), sched: {}, water: 0, sc: [false,false,false,false] };
+            d.prio1 = document.getElementById('p5Prio1')?.value || '';
+            d.prio2 = document.getElementById('p5Prio2')?.value || '';
+            d.prio3 = document.getElementById('p5Prio3')?.value || '';
+            d.mealB = document.getElementById('p5MealB')?.value || '';
+            d.mealL = document.getElementById('p5MealL')?.value || '';
+            d.mealD = document.getElementById('p5MealD')?.value || '';
+            d.notes = document.getElementById('p5Notes')?.value || '';
+            p5Store[currentP5Date] = d;
+            localStorage.setItem('journal_p5_store', JSON.stringify(p5Store));
+        }
+
+        function toggleP5Todo(i, checked) {
+            const d = p5Store[currentP5Date] || { todos: Array.from({length:6}, ()=>({text:'',done:false})), sched: {} };
+            d.todos[i] = { ...(d.todos[i] || {}), done: checked };
+            p5Store[currentP5Date] = d;
+            localStorage.setItem('journal_p5_store', JSON.stringify(p5Store));
+        }
+
+        function editP5Todo(i, val) {
+            const d = p5Store[currentP5Date] || { todos: Array.from({length:6}, ()=>({text:'',done:false})), sched: {} };
+            d.todos[i] = { ...(d.todos[i] || {}), text: val };
+            p5Store[currentP5Date] = d;
+            localStorage.setItem('journal_p5_store', JSON.stringify(p5Store));
+        }
+
+        function editP5Sched(h, val) {
+            const d = p5Store[currentP5Date] || { todos: [], sched: {} };
+            d.sched = d.sched || {};
+            d.sched[h] = val;
+            p5Store[currentP5Date] = d;
+            localStorage.setItem('journal_p5_store', JSON.stringify(p5Store));
+        }
+
+        function setP5Water(n) {
+            const d = p5Store[currentP5Date] || { todos: [], sched: {} };
+            d.water = d.water === n ? n - 1 : n;
+            p5Store[currentP5Date] = d;
+            localStorage.setItem('journal_p5_store', JSON.stringify(p5Store));
+            loadPage5Planner(currentP5Date);
+        }
+
+        // Page 6: 12-Month Panda Calendar
+        function renderFullYearCalendar() {
+            const year = Number(document.getElementById('calYearInput')?.value) || new Date().getFullYear();
+            const grid = document.getElementById('twelveMonthGrid');
+            const now = new Date();
+            const badge = document.getElementById('currentDateBadge');
+            if (badge) badge.textContent = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            if (!grid) return;
+            const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            const pandas = ['🐼❄️','🐼🌸','🐼☂️','🐼🌷','🐼🎀','🐼☁️','🐼🫧','🐼🤿','🐼📚','🐼🎃','🐼🧣','🐼🎄'];
+            grid.innerHTML = months.map((m, idx) => {
+                const firstDay = new Date(year, idx, 1).getDay();
+                const daysInMonth = new Date(year, idx + 1, 0).getDate();
+                let cells = '';
+                for (let b = 0; b < firstDay; b++) cells += `<span></span>`;
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const isToday = year === now.getFullYear() && idx === now.getMonth() && d === now.getDate();
+                    cells += `<span class="py-0.5 rounded-full ${isToday ? 'bg-pink-500 text-white font-extrabold' : 'text-slate-700'}">${d}</span>`;
+                }
+                return `<div class="bg-white/95 rounded-2xl p-2.5 border-2 border-pink-200 shadow-2xs">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-serif-display font-bold text-sm text-rose-700">${m} ${year}</span>
+                        <span class="text-base">${pandas[idx]}</span>
+                    </div>
+                    <div class="grid grid-cols-7 text-center text-[9px] font-bold text-pink-500 mb-0.5">
+                        <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+                    </div>
+                    <div class="grid grid-cols-7 text-center text-[10px] font-semibold">${cells}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function changeCalYear(delta) {
+            const inp = document.getElementById('calYearInput');
+            if (!inp) return;
+            inp.value = (Number(inp.value) || new Date().getFullYear()) + delta;
+            renderFullYearCalendar();
+        }
+
+        function jumpToCurrentYear() {
+            const inp = document.getElementById('calYearInput');
+            if (inp) inp.value = new Date().getFullYear();
+            renderFullYearCalendar();
+        }
+
+        // Page 7: Period Tracker
+        let periodData = JSON.parse(localStorage.getItem('journal_period_v1') || '{}');
+        function renderPeriodTracker() {
+            const body = document.getElementById('periodTrackerBody');
+            if (!body) return;
+            const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            const icons = ['🥐','🍓','🎀','🌷','🌸','🥐','🧶','🍓','🧶','🌼','🥐','🎀'];
+            body.innerHTML = months.map((m, idx) => {
+                const row = periodData[idx] || {};
+                return `<tr class="text-center">
+                    <td class="p-1.5 border border-amber-200 font-kawaii font-bold text-[#7c3f2c]">${icons[idx]} ${m}</td>
+                    <td class="p-1 border border-amber-200"><input type="date" value="${row.start || ''}" onchange="savePeriodField(${idx}, 'start', this.value)" class="bg-amber-50/60 rounded px-1 py-0.5 text-[11px]"></td>
+                    <td class="p-1 border border-amber-200"><input type="date" value="${row.end || ''}" onchange="savePeriodField(${idx}, 'end', this.value)" class="bg-amber-50/60 rounded px-1 py-0.5 text-[11px]"></td>
+                    <td class="p-1 border border-amber-200"><input type="text" value="${row.cycle || ''}" oninput="savePeriodField(${idx}, 'cycle', this.value)" placeholder="28d" class="w-14 text-center bg-amber-50/60 rounded py-0.5"></td>
+                    <td class="p-1 border border-amber-200"><input type="text" value="${row.flow || ''}" oninput="savePeriodField(${idx}, 'flow', this.value)" placeholder="Medium" class="w-20 text-center bg-amber-50/60 rounded py-0.5"></td>
+                    <td class="p-1 border border-amber-200"><input type="text" value="${row.symp || ''}" oninput="savePeriodField(${idx}, 'symp', this.value)" placeholder="Notes..." class="w-24 bg-amber-50/60 rounded px-1.5 py-0.5"></td>
+                    <td class="p-1 border border-amber-200"><input type="text" value="${row.mood || ''}" oninput="savePeriodField(${idx}, 'mood', this.value)" placeholder="Cozy" class="w-20 text-center bg-amber-50/60 rounded py-0.5"></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function savePeriodField(idx, key, val) {
+            periodData[idx] = { ...(periodData[idx] || {}), [key]: val };
+            localStorage.setItem('journal_period_v1', JSON.stringify(periodData));
+        }
+
+        // Page 9: January Cross-Out Calendar
+        let janCrossStore = JSON.parse(localStorage.getItem('journal_jan_cross') || '{"crossed":{},"notes":{}}');
+        function renderJanuaryCrossCalendar() {
+            const grid = document.getElementById('januaryCrossCalendarGrid');
+            if (!grid) return;
+            grid.innerHTML = Array.from({ length: 31 }, (_, i) => {
+                const day = i + 1;
+                const crossed = !!janCrossStore.crossed?.[day];
+                const note = janCrossStore.notes?.[day] || '';
+                return `<div onclick="toggleJanCross(${day})" class="relative rounded-2xl border-2 ${crossed ? 'border-purple-400 bg-purple-100/80' : 'border-purple-200 bg-white'} p-2 min-h-[74px] cursor-pointer transition">
+                    <div class="flex justify-between items-center">
+                        <span class="w-6 h-6 rounded-full bg-purple-200 text-purple-900 font-bold text-xs flex items-center justify-center">${day}</span>
+                        <span>${crossed ? '✖️' : '💜'}</span>
+                    </div>
+                    <input type="text" value="${note}" onclick="event.stopPropagation()" oninput="janCrossStore.notes[${day}]=this.value; localStorage.setItem('journal_jan_cross', JSON.stringify(janCrossStore))" placeholder="Note..." class="mt-1.5 w-full text-[10px] bg-transparent focus:outline-none text-slate-600">
+                </div>`;
+            }).join('');
+        }
+
+        function toggleJanCross(day) {
+            janCrossStore.crossed = janCrossStore.crossed || {};
+            janCrossStore.crossed[day] = !janCrossStore.crossed[day];
+            localStorage.setItem('journal_jan_cross', JSON.stringify(janCrossStore));
+            renderJanuaryCrossCalendar();
+        }
+
+        function resetJanuaryCrossedDays() {
+            janCrossStore.crossed = {};
+            localStorage.setItem('journal_jan_cross', JSON.stringify(janCrossStore));
+            renderJanuaryCrossCalendar();
+        }
+
+        // Page 10: Heart Habit Tracker
+        let heartHabitsData = JSON.parse(localStorage.getItem('journal_heart_habits') || 'null') || {
+            habits: [
+                { name: '☀️ Wake up early', days: {} },
+                { name: '🥤 Drink water', days: {} },
+                { name: '📖 Read daily', days: {} },
+                { name: '🏋️‍♀️ Exercise', days: {} },
+                { name: '🧘‍♀️ Meditate', days: {} },
+                { name: '🍎 Eat healthy', days: {} },
+                { name: '🌙 Sleep on time', days: {} }
+            ]
+        };
+
+        function renderHeartHabitTracker() {
+            const head = document.getElementById('heartHabitHead');
+            const body = document.getElementById('heartHabitBody');
+            let totalTicks = 0;
+            heartHabitsData.habits.forEach(h => {
+                for (let d = 1; d <= 31; d++) if (h.days?.[d]) totalTicks++;
+            });
+            const badge = document.getElementById('heartHabitProgressBadge');
+            if (badge) badge.textContent = `${totalTicks} Hearts Ticked`;
+            if (!head || !body) return;
+
+            head.innerHTML = `<tr class="bg-rose-100/80 text-rose-900">
+                <th class="p-1.5 text-left rounded-tl-xl">HABIT</th>
+                ${Array.from({ length: 31 }, (_, i) => `<th class="p-0.5 text-[10px]">${i + 1}</th>`).join('')}
+            </tr>`;
+
+            body.innerHTML = heartHabitsData.habits.map((h, hIdx) => `
+                <tr class="border-b border-rose-100">
+                    <td class="p-1.5 font-bold text-stone-700 whitespace-nowrap">${h.name}</td>
+                    ${Array.from({ length: 31 }, (_, dIdx) => {
+                        const d = dIdx + 1;
+                        const active = !!h.days?.[d];
+                        return `<td class="p-0.5 text-center">
+                            <button type="button" onclick="toggleHeartHabit(${hIdx}, ${d})" class="text-xs transition hover:scale-125 ${active ? 'text-rose-500' : 'text-stone-300'}">♥</button>
+                        </td>`;
+                    }).join('')}
+                </tr>
+            `).join('');
+        }
+
+        function toggleHeartHabit(hIdx, day) {
+            const h = heartHabitsData.habits[hIdx];
+            if (!h) return;
+            h.days = h.days || {};
+            h.days[day] = !h.days[day];
+            localStorage.setItem('journal_heart_habits', JSON.stringify(heartHabitsData));
+            renderHeartHabitTracker();
+        }
+
+        function addHeartHabitRow(e) {
+            e.preventDefault();
+            const inp = document.getElementById('newHeartHabitInput');
+            if (!inp || !inp.value.trim()) return;
+            heartHabitsData.habits.push({ name: `💖 ${inp.value.trim()}`, days: {} });
+            inp.value = '';
+            localStorage.setItem('journal_heart_habits', JSON.stringify(heartHabitsData));
+            renderHeartHabitTracker();
+        }
+
+        // Page 11: Monthly Budget & Bills
+        let billsData = JSON.parse(localStorage.getItem('journal_bills_v2') || 'null') || [
+            { name: 'Rent / Home', date: '05', amount: 15000, paid: true },
+            { name: 'Wi-Fi & Phone', date: '10', amount: 1200, paid: false },
+            { name: 'Electricity & Water', date: '15', amount: 2400, paid: false },
+            { name: 'Groceries & Wellness', date: '20', amount: 4500, paid: false }
+        ];
+
+        function saveBillsData() {
+            const mInp = document.getElementById('billsMonthInput');
+            if (mInp) localStorage.setItem('journal_bills_month', mInp.value);
+            localStorage.setItem('journal_bills_v2', JSON.stringify(billsData));
+        }
+
+        function renderBillsTracker() {
+            const container = document.getElementById('billsRowsContainer');
+            const incInp = document.getElementById('monthlyIncomeInput');
+            const income = Number(incInp?.value) || 0;
+            if (incInp) localStorage.setItem('journal_p10_income', String(income));
+
+            let total = 0, paid = 0;
+            billsData.forEach(b => {
+                const amt = Number(b.amount) || 0;
+                total += amt;
+                if (b.paid) paid += amt;
+            });
+
+            if (document.getElementById('billsTotalAmt')) document.getElementById('billsTotalAmt').textContent = `₹${total.toLocaleString()}`;
+            if (document.getElementById('billsPaidAmt')) document.getElementById('billsPaidAmt').textContent = `₹${paid.toLocaleString()}`;
+            if (document.getElementById('billsUnpaidAmt')) document.getElementById('billsUnpaidAmt').textContent = `₹${(total - paid).toLocaleString()}`;
+            if (document.getElementById('billsRemainingIncome')) document.getElementById('billsRemainingIncome').textContent = `₹${(income - paid).toLocaleString()}`;
+
+            if (!container) return;
+            container.innerHTML = billsData.map((b, i) => `
+                <div class="grid grid-cols-12 gap-2 items-center bg-white/95 rounded-full px-3 py-1.5 border border-pink-300">
+                    <input type="text" value="${b.name}" oninput="billsData[${i}].name=this.value; saveBillsData()" class="col-span-5 text-xs font-bold text-rose-900 bg-transparent focus:outline-none">
+                    <input type="text" value="${b.date}" oninput="billsData[${i}].date=this.value; saveBillsData()" placeholder="Due" class="col-span-2 text-center text-xs bg-pink-50 rounded-lg py-0.5">
+                    <input type="number" value="${b.amount}" oninput="billsData[${i}].amount=Number(this.value)||0; saveBillsData(); renderBillsTracker()" class="col-span-3 text-right text-xs font-bold bg-pink-50 rounded-lg px-2 py-0.5">
+                    <div class="col-span-2 flex justify-center">
+                        <button type="button" onclick="billsData[${i}].paid=!billsData[${i}].paid; saveBillsData(); renderBillsTracker()" class="w-6 h-6 rounded-full border-2 border-pink-400 flex items-center justify-center text-xs font-extrabold ${b.paid ? 'bg-pink-500 text-white' : 'bg-white text-transparent'}">✓</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addBillRow() {
+            billsData.push({ name: 'New Bill', date: '25', amount: 0, paid: false });
+            saveBillsData();
+            renderBillsTracker();
+        }
+
+        // Page 12: Mood Tracker
+        let moodStore = JSON.parse(localStorage.getItem('journal_mood_v1') || '{}');
+        function renderMoodTracker() {
+            const grid = document.getElementById('moodTracker3ColGrid');
+            if (!grid) return;
+            const moods = [
+                { key: 'happy', color: 'text-emerald-500' },
+                { key: 'calm', color: 'text-sky-500' },
+                { key: 'tired', color: 'text-amber-500' },
+                { key: 'sad', color: 'text-purple-500' },
+                { key: 'angry', color: 'text-rose-500' }
+            ];
+            const cols = [[1,10],[11,20],[21,31]];
+            grid.innerHTML = cols.map(([start, end]) => {
+                let rows = '';
+                for (let d = start; d <= end; d++) {
+                    const sel = moodStore[d] || '';
+                    rows += `<div class="flex items-center justify-between py-0.5 border-b border-emerald-100 text-xs">
+                        <span class="w-6 font-bold text-[#5c7453]">${d}</span>
+                        <div class="flex gap-1.5">
+                            ${moods.map(m => `<button type="button" onclick="moodStore[${d}]='${m.key}'; localStorage.setItem('journal_mood_v1', JSON.stringify(moodStore)); renderMoodTracker()" class="text-sm ${sel === m.key ? m.color + ' scale-125' : 'text-stone-300'}">♥</button>`).join('')}
+                        </div>
+                    </div>`;
+                }
+                return `<div>${rows}</div>`;
+            }).join('');
+        }
+
+        // Page 13: Sleep Tracker
+        let sleepStore = JSON.parse(localStorage.getItem('journal_sleep_v1') || '{}');
+        function renderSleepTracker() {
+            const body = document.getElementById('sleepTrackerBody');
+            let sumHrs = 0, cnt = 0;
+            Object.values(sleepStore).forEach(s => { if (s?.hrs > 0) { sumHrs += Number(s.hrs); cnt++; } });
+            const avgEl = document.getElementById('avgSleepHoursBadge');
+            if (avgEl) avgEl.textContent = `Avg: ${cnt ? (sumHrs / cnt).toFixed(1) : '0.0'} hrs`;
+            if (!body) return;
+            body.innerHTML = Array.from({ length: 31 }, (_, i) => {
+                const d = i + 1;
+                const row = sleepStore[d] || { asleep: '', awake: '', hrs: 0, stars: 0 };
+                return `<tr class="text-center border-b border-purple-100">
+                    <td class="p-1 font-bold text-purple-900">${d}</td>
+                    <td class="p-1"><input type="time" value="${row.asleep}" onchange="updateSleepRow(${d}, 'asleep', this.value)" class="bg-purple-50 rounded px-1"></td>
+                    <td class="p-1"><input type="time" value="${row.awake}" onchange="updateSleepRow(${d}, 'awake', this.value)" class="bg-purple-50 rounded px-1"></td>
+                    <td class="p-1 font-bold text-purple-700">${row.hrs || 0}h</td>
+                    <td class="p-1">${[1,2,3,4,5].map(st => `<button type="button" onclick="updateSleepRow(${d}, 'stars', ${st})" class="${st <= (row.stars||0) ? 'text-amber-400' : 'text-slate-300'}">★</button>`).join('')}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function updateSleepRow(day, field, val) {
+            const row = sleepStore[day] || { asleep: '', awake: '', hrs: 0, stars: 0 };
+            row[field] = val;
+            if (row.asleep && row.awake) {
+                const [h1, m1] = row.asleep.split(':').map(Number);
+                const [h2, m2] = row.awake.split(':').map(Number);
+                let diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+                if (diff < 0) diff += 1440;
+                row.hrs = +(diff / 60).toFixed(1);
+            }
+            sleepStore[day] = row;
+            localStorage.setItem('journal_sleep_v1', JSON.stringify(sleepStore));
+            renderSleepTracker();
+        }
+
+        // Page 14: Habit Graphical Analytics
+        let habitBarChartInst = null;
+        let habitDoughnutChartInst = null;
+        function renderHabitAnalyticsCharts() {
+            let totalHearts = 0;
+            let topHabit = '-', topCount = -1;
+            const dayCounts = Array(31).fill(0);
+            const habitCounts = heartHabitsData.habits.map(h => {
+                let c = 0;
+                for (let d = 1; d <= 31; d++) {
+                    if (h.days?.[d]) { c++; totalHearts++; dayCounts[d - 1]++; }
+                }
+                if (c > topCount) { topCount = c; topHabit = h.name; }
+                return c;
+            });
+            const maxPossible = Math.max(1, heartHabitsData.habits.length * 31);
+            const pct = Math.round((totalHearts / maxPossible) * 100);
+            let bestDay = 1, bestDayVal = -1;
+            dayCounts.forEach((v, idx) => { if (v > bestDayVal) { bestDayVal = v; bestDay = idx + 1; } });
+
+            if (document.getElementById('kpiTotalHearts')) document.getElementById('kpiTotalHearts').textContent = totalHearts;
+            if (document.getElementById('kpiCompletionPct')) document.getElementById('kpiCompletionPct').textContent = `${pct}%`;
+            if (document.getElementById('kpiTopHabit')) document.getElementById('kpiTopHabit').textContent = topHabit;
+            if (document.getElementById('kpiBestDay')) document.getElementById('kpiBestDay').textContent = `Day ${bestDay}`;
+
+            if (!window.Chart) return;
+            const bCtx = document.getElementById('habitBarChartCanvas');
+            const dCtx = document.getElementById('habitDoughnutChartCanvas');
+            if (habitBarChartInst) habitBarChartInst.destroy();
+            if (habitDoughnutChartInst) habitDoughnutChartInst.destroy();
+            if (bCtx) {
+                habitBarChartInst = new Chart(bCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: heartHabitsData.habits.map(h => h.name),
+                        datasets: [{ label: 'Days Completed', data: habitCounts, backgroundColor: '#f472b6', borderRadius: 8 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 31 } }, plugins: { legend: { display: false } } }
+                });
+            }
+            if (dCtx) {
+                habitDoughnutChartInst = new Chart(dCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Completed ♥', 'Remaining'],
+                        datasets: [{ data: [totalHearts, Math.max(0, maxPossible - totalHearts)], backgroundColor: ['#ec4899', '#fce7f3'] }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+        }
+
+        // Pages 15-24 Trackers
+        let squatDone = JSON.parse(localStorage.getItem('journal_squat_v1') || '{}');
+        function renderSquatChallenge() {
+            const grid = document.getElementById('squatChallengeGrid');
+            const cnt = Object.values(squatDone).filter(Boolean).length;
+            if (document.getElementById('squatProgressBadge')) document.getElementById('squatProgressBadge').textContent = `${cnt} / 30 Days`;
+            if (!grid) return;
+            grid.innerHTML = Array.from({ length: 30 }, (_, i) => {
+                const d = i + 1;
+                const isRest = d % 7 === 0;
+                const squats = 45 + d * 5;
+                const done = !!squatDone[d];
+                return `<button type="button" onclick="squatDone[${d}]=!squatDone[${d}]; localStorage.setItem('journal_squat_v1', JSON.stringify(squatDone)); renderSquatChallenge()" class="p-2 rounded-2xl border-2 text-left transition ${done ? 'bg-rose-200 border-rose-500' : 'bg-white/95 border-rose-200'}">
+                    <div class="flex justify-between text-[10px] font-extrabold text-rose-700"><span>DAY ${d}</span><span>${done ? '💖' : '○'}</span></div>
+                    <p class="font-kawaii font-bold text-xs text-stone-800 mt-0.5">${isRest ? 'Repos ♡' : `${squats} squats`}</p>
+                </button>`;
+            }).join('');
+        }
+
+        let wc30Done = JSON.parse(localStorage.getItem('journal_wc30_v1') || '{}');
+        function renderWorkoutChallenge30() {
+            const grid = document.getElementById('workoutChallengeHeartsGrid');
+            const cnt = Object.values(wc30Done).filter(Boolean).length;
+            if (document.getElementById('wcHeartsCountBadge')) document.getElementById('wcHeartsCountBadge').textContent = `${cnt} / 30 Hearts Filled`;
+            if (!grid) return;
+            grid.innerHTML = Array.from({ length: 30 }, (_, i) => {
+                const d = i + 1;
+                const done = !!wc30Done[d];
+                return `<button type="button" onclick="wc30Done[${d}]=!wc30Done[${d}]; localStorage.setItem('journal_wc30_v1', JSON.stringify(wc30Done)); renderWorkoutChallenge30()" class="h-14 rounded-2xl border-2 flex flex-col items-center justify-center transition ${done ? 'bg-purple-200 border-purple-500 text-pink-600' : 'bg-white border-purple-200 text-slate-400'}">
+                    <span class="text-xl">${done ? '💖' : '🤍'}</span>
+                    <span class="text-[10px] font-extrabold">Day ${d}</span>
+                </button>`;
+            }).join('');
+        }
+
+        let hydrateDrops = JSON.parse(localStorage.getItem('journal_hydrate_v1') || '{}');
+        function renderHydrateTracker() {
+            const grid = document.getElementById('hydrate30DayGrid');
+            const total = Object.values(hydrateDrops).reduce((a, b) => a + (Number(b) || 0), 0);
+            if (document.getElementById('waterTotalDropsBadge')) document.getElementById('waterTotalDropsBadge').textContent = `${total} Droplets`;
+            if (!grid) return;
+            grid.innerHTML = Array.from({ length: 30 }, (_, i) => {
+                const d = i + 1;
+                const cur = hydrateDrops[d] || 0;
+                return `<div class="bg-white/95 rounded-2xl p-2 border border-sky-200">
+                    <div class="flex justify-between text-[10px] font-extrabold text-sky-800 mb-1"><span>Day ${d}</span><span>${cur}/7</span></div>
+                    <div class="flex justify-between">${Array.from({ length: 7 }, (_, j) => `<button type="button" onclick="hydrateDrops[${d}]=(hydrateDrops[${d}]===${j+1}?${j}:${j+1}); localStorage.setItem('journal_hydrate_v1', JSON.stringify(hydrateDrops)); renderHydrateTracker()" class="text-xs">${j < cur ? '💧' : '○'}</button>`).join('')}</div>
+                </div>`;
+            }).join('');
+        }
+
+        let stepStore = JSON.parse(localStorage.getItem('journal_steps_v1') || '{"days":{},"tier":"10-12K"}');
+        function renderStepTracker() {
+            const ring = document.getElementById('stepWheelRing');
+            const tiersEl = document.getElementById('stepTierSelector');
+            const doneCnt = Object.values(stepStore.days || {}).filter(Boolean).length;
+            if (document.getElementById('stepWheelSummary')) document.getElementById('stepWheelSummary').textContent = `${doneCnt} / 31 Days`;
+            if (ring) {
+                ring.innerHTML = Array.from({ length: 31 }, (_, i) => {
+                    const d = i + 1;
+                    const angle = (i / 31) * 360 - 90;
+                    const done = !!stepStore.days?.[d];
+                    return `<button type="button" onclick="stepStore.days[${d}]=!stepStore.days[${d}]; localStorage.setItem('journal_steps_v1', JSON.stringify(stepStore)); renderStepTracker()" style="position:absolute; left:50%; top:50%; transform: translate(-50%,-50%) rotate(${angle}deg) translate(124px) rotate(${-angle}deg);" class="w-6 h-6 rounded-full text-[9px] font-extrabold border ${done ? 'bg-rose-500 text-white border-rose-600' : 'bg-white text-rose-800 border-rose-300'}">${d}</button>`;
+                }).join('');
+            }
+            if (tiersEl) {
+                const tiers = ['3K -','4-5K','6-7K','8-9K','10-12K','13-15K','16-19K','20K >'];
+                tiersEl.innerHTML = tiers.map(t => `<button type="button" onclick="stepStore.tier='${t}'; localStorage.setItem('journal_steps_v1', JSON.stringify(stepStore)); renderStepTracker()" class="px-2 py-1 rounded-xl border ${stepStore.tier === t ? 'bg-rose-500 text-white border-rose-600' : 'bg-white border-rose-200'}">${t}</button>`).join('');
+            }
+        }
+
+        let noSugarDone = JSON.parse(localStorage.getItem('journal_nosugar_v1') || '{}');
+        function renderNoSugarChallenge() {
+            const grid = document.getElementById('noSugar30Grid');
+            const cnt = Object.values(noSugarDone).filter(Boolean).length;
+            if (document.getElementById('noSugarCountBadge')) document.getElementById('noSugarCountBadge').textContent = `${cnt} / 30 Days`;
+            if (!grid) return;
+            grid.innerHTML = Array.from({ length: 30 }, (_, i) => {
+                const d = i + 1;
+                const done = !!noSugarDone[d];
+                return `<button type="button" onclick="noSugarDone[${d}]=!noSugarDone[${d}]; localStorage.setItem('journal_nosugar_v1', JSON.stringify(noSugarDone)); renderNoSugarChallenge()" class="p-2 rounded-2xl border-2 text-center transition ${done ? 'bg-emerald-100 border-emerald-500' : 'bg-white border-rose-200'}">
+                    <span class="block text-[10px] font-extrabold text-rose-600">Day ${d}</span>
+                    <span class="text-base">${done ? '✅' : '🍓'}</span>
+                </button>`;
+            }).join('');
+        }
+
+        let noJunkDone = JSON.parse(localStorage.getItem('journal_nojunk_v1') || '{}');
+        function renderNoFastFoodChallenge() {
+            const grid = document.getElementById('noFastFoodCirclesGrid');
+            if (!grid) return;
+            grid.innerHTML = Array.from({ length: 31 }, (_, i) => {
+                const d = i + 1;
+                const done = !!noJunkDone[d];
+                return `<button type="button" onclick="noJunkDone[${d}]=!noJunkDone[${d}]; localStorage.setItem('journal_nojunk_v1', JSON.stringify(noJunkDone)); renderNoFastFoodChallenge()" class="w-12 h-12 mx-auto rounded-full border-2 font-kawaii font-bold text-sm transition ${done ? 'bg-emerald-400 text-white border-emerald-600' : 'bg-white text-pink-600 border-pink-300'}">${d}</button>`;
+            }).join('');
+        }
+
+        let fitness30Done = JSON.parse(localStorage.getItem('journal_fit30_v1') || '{}');
+        function renderFitness30Tracker() {
+            const grid = document.getElementById('fitness30DaysGrid');
+            const cnt = Object.values(fitness30Done).filter(Boolean).length;
+            if (document.getElementById('fitness30Summary')) document.getElementById('fitness30Summary').textContent = `${cnt} / 30 Workouts Completed`;
+            if (!grid) return;
+            const plans = ['20m Pilates','30m Walk','15m Core','20m Legs','Stretch ♡'];
+            grid.innerHTML = Array.from({ length: 30 }, (_, i) => {
+                const d = i + 1;
+                const done = !!fitness30Done[d];
+                return `<button type="button" onclick="fitness30Done[${d}]=!fitness30Done[${d}]; localStorage.setItem('journal_fit30_v1', JSON.stringify(fitness30Done)); renderFitness30Tracker()" class="p-2 rounded-2xl border-2 text-left transition ${done ? 'bg-pink-200 border-pink-500' : 'bg-white/95 border-pink-200'}">
+                    <div class="flex justify-between text-[10px] font-extrabold text-rose-700"><span>Day ${d}</span><span>${done ? '💖' : '○'}</span></div>
+                    <p class="text-[11px] font-semibold text-stone-700 mt-0.5">${plans[i % plans.length]}</p>
+                </button>`;
+            }).join('');
+        }
+
+        let moviesList = JSON.parse(localStorage.getItem('journal_movies_v1') || 'null') || [
+            { title: 'Spirited Away', stars: 5, img: '' },
+            { title: 'Barbie', stars: 5, img: '' },
+            { title: 'Little Women', stars: 4, img: '' }
+        ];
+        function renderMovieTracker() {
+            const grid = document.getElementById('movieClapperGrid');
+            if (!grid) return;
+            grid.innerHTML = moviesList.map((m, idx) => `
+                <div class="bg-white rounded-2xl border-2 border-slate-800 overflow-hidden shadow-xs">
+                    <div class="h-4 clapper-stripes border-b-2 border-slate-800"></div>
+                    <div class="p-3">
+                        <div class="h-28 rounded-xl bg-slate-100 border border-dashed border-slate-400 flex items-center justify-center overflow-hidden mb-2 relative">
+                            ${m.img ? `<img src="${m.img}" class="w-full h-full object-cover">` : `<span class="text-2xl">🎬</span>`}
+                            <label class="absolute bottom-1 right-1 bg-white/90 px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer border border-slate-300">
+                                📷 Poster
+                                <input type="file" accept="image/*" class="hidden" onchange="uploadMoviePoster(event, ${idx})">
+                            </label>
+                        </div>
+                        <input type="text" value="${m.title}" oninput="moviesList[${idx}].title=this.value; localStorage.setItem('journal_movies_v1', JSON.stringify(moviesList))" placeholder="Movie Name..." class="w-full font-kawaii font-bold text-sm text-slate-900 bg-transparent focus:outline-none">
+                        <div class="mt-1 flex gap-1">${[1,2,3,4,5].map(st => `<button type="button" onclick="moviesList[${idx}].stars=${st}; localStorage.setItem('journal_movies_v1', JSON.stringify(moviesList)); renderMovieTracker()" class="text-base ${st <= m.stars ? 'text-amber-400' : 'text-slate-300'}">★</button>`).join('')}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        function uploadMoviePoster(e, idx) {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => { moviesList[idx].img = r.result; localStorage.setItem('journal_movies_v1', JSON.stringify(moviesList)); renderMovieTracker(); };
+            r.readAsDataURL(f);
+        }
+        function addMovieCard() {
+            moviesList.push({ title: 'New Movie', stars: 0, img: '' });
+            localStorage.setItem('journal_movies_v1', JSON.stringify(moviesList));
+            renderMovieTracker();
+        }
+
+        let placesList = JSON.parse(localStorage.getItem('journal_places_v1') || 'null') || Array.from({ length: 10 }, (_, i) => ({ place: `Spot #${i+1}`, img: '' }));
+        function renderPlacesVisitedPage() {
+            const grid = document.getElementById('placesVisitedGrid');
+            if (!grid) return;
+            grid.innerHTML = placesList.map((p, idx) => `
+                <div class="bg-white text-slate-800 p-2 pb-3 rounded-lg shadow-md">
+                    <label class="block h-24 bg-slate-900 rounded overflow-hidden cursor-pointer flex items-center justify-center">
+                        ${p.img ? `<img src="${p.img}" class="w-full h-full object-cover">` : `<span class="text-xl">⭐📷</span>`}
+                        <input type="file" accept="image/*" class="hidden" onchange="uploadPlaceImg(event, ${idx})">
+                    </label>
+                    <input type="text" value="${p.place}" oninput="placesList[${idx}].place=this.value; localStorage.setItem('journal_places_v1', JSON.stringify(placesList))" class="mt-1.5 w-full text-center font-handwriting font-bold text-sm bg-transparent focus:outline-none">
+                </div>
+            `).join('');
+        }
+        function uploadPlaceImg(e, idx) {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => { placesList[idx].img = r.result; localStorage.setItem('journal_places_v1', JSON.stringify(placesList)); renderPlacesVisitedPage(); };
+            r.readAsDataURL(f);
+        }
+
+        let scrapbookList = JSON.parse(localStorage.getItem('journal_scrapbook_v1') || 'null') || Array.from({ length: 5 }, (_, i) => ({ caption: `Sweet Memory #${i+1} 🌸`, img: '' }));
+        function renderMonthScrapbookPage() {
+            const grid = document.getElementById('monthScrapbookGrid');
+            if (!grid) return;
+            grid.innerHTML = scrapbookList.map((s, idx) => `
+                <div class="bg-white rounded-3xl p-3 border-2 border-pink-300 shadow-xs">
+                    <label class="block h-36 rounded-2xl bg-pink-50 border-2 border-dashed border-pink-200 overflow-hidden cursor-pointer flex items-center justify-center">
+                        ${s.img ? `<img src="${s.img}" class="w-full h-full object-cover">` : `<span class="text-3xl">🦋📸</span>`}
+                        <input type="file" accept="image/*" class="hidden" onchange="uploadScrapImg(event, ${idx})">
+                    </label>
+                    <input type="text" value="${s.caption}" oninput="scrapbookList[${idx}].caption=this.value; localStorage.setItem('journal_scrapbook_v1', JSON.stringify(scrapbookList))" class="mt-2 w-full text-center font-kawaii font-bold text-xs text-rose-800 bg-transparent focus:outline-none">
+                </div>
+            `).join('');
+        }
+        function uploadScrapImg(e, idx) {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => { scrapbookList[idx].img = r.result; localStorage.setItem('journal_scrapbook_v1', JSON.stringify(scrapbookList)); renderMonthScrapbookPage(); };
+            r.readAsDataURL(f);
+        }
+
+        function renderJanuary3DCover() {
+            const sec = document.getElementById('page-8');
+            if (!sec) return;
+            sec.innerHTML = `
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-xs font-extrabold text-sky-700 bg-white px-3 py-1 rounded-full border border-sky-200">❄️ Page 8 / 200</span>
+                    <span class="font-kawaii font-bold text-sky-800">Frosted Winter Cover</span>
+                    <button type="button" onclick="burstPage1Sparkles(event)" class="px-3 py-1 rounded-full bg-sky-500 text-white font-bold text-xs">❄️ Snow Sparkle</button>
+                </div>
+                <div class="my-auto text-center p-8 rounded-3xl bg-white/90 border-4 border-sky-200 shadow-lg">
+                    <div class="text-4xl mb-2">🌲❄️🦊❄️🌲</div>
+                    <h2 class="font-kawaii text-5xl sm:text-7xl font-extrabold tracking-wider bg-gradient-to-b from-sky-400 via-blue-500 to-indigo-600 bg-clip-text text-transparent drop-shadow-sm">JANUARY</h2>
+                    <p class="mt-3 font-serif-display italic text-sky-700 text-base">Fresh beginnings, cozy tea & snowy dreams ☃️</p>
+                </div>
+                <div class="text-center text-xs font-bold text-sky-700">Turn to Page 9 for January Cross-Out Calendar →</div>
+            `;
+        }
+
+        function buildMonthlySuitesAndDuplicates() {
+            renderJanuary3DCover();
+            const container = document.getElementById('dynamicMonthlySuitesContainer');
+            if (!container) return;
+            const extraMonths = [
+                { name: 'FEBRUARY', icon: '💌', start: 25 },
+                { name: 'MARCH', icon: '🍀', start: 41 },
+                { name: 'APRIL', icon: '🌈', start: 57 },
+                { name: 'MAY', icon: '🌷', start: 73 },
+                { name: 'JUNE', icon: '🍉', start: 89 },
+                { name: 'JULY', icon: '🎆', start: 105 },
+                { name: 'AUGUST', icon: '🎨', start: 121 },
+                { name: 'SEPTEMBER', icon: '🍂', start: 137 },
+                { name: 'OCTOBER', icon: '🎃', start: 153 },
+                { name: 'NOVEMBER', icon: '🥧', start: 169 },
+                { name: 'DECEMBER', icon: '🎄', start: 185 }
+            ];
+            let html = '';
+            extraMonths.forEach((m) => {
+                html += `<section id="page-${m.start}" class="book-page hidden p-6 sm:p-10 flex flex-col justify-between bg-gradient-to-br from-pink-50 via-purple-50 to-sky-50" data-page="${m.start}">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-extrabold text-pink-600 bg-white px-3 py-1 rounded-full border border-pink-200">Page ${m.start} / 200</span>
+                        <button type="button" onclick="goToPage(200)" class="text-xs font-bold text-purple-700 hover:underline">View Whole-Process Score 🏆</button>
+                    </div>
+                    <div class="my-auto text-center p-8 rounded-3xl bg-white/95 border-4 border-pink-200 shadow-lg">
+                        <div class="text-5xl mb-3">${m.icon}✨${m.icon}</div>
+                        <h2 class="font-kawaii text-5xl sm:text-7xl font-extrabold bg-gradient-to-r from-pink-500 via-purple-500 to-rose-500 bg-clip-text text-transparent">${m.name}</h2>
+                        <p class="mt-3 text-sm font-bold text-slate-600">Monthly Cover & Complete 15-Tracker Suite (Pages ${m.start + 1} – ${Math.min(199, m.start + 15)})</p>
+                    </div>
+                    <div class="flex justify-center gap-2">
+                        <button type="button" onclick="goToPage(10)" class="px-4 py-1.5 rounded-full bg-pink-500 text-white font-bold text-xs">Open Heart Habits ♥</button>
+                        <button type="button" onclick="goToPage(200)" class="px-4 py-1.5 rounded-full bg-purple-600 text-white font-bold text-xs">Annual Score 📊</button>
+                    </div>
+                </section>`;
+
+                for (let offset = 1; offset <= 15; offset++) {
+                    const pNum = m.start + offset;
+                    if (pNum >= 200) break;
+                    const mirrorPage = 9 + offset;
+                    html += `<section id="page-${pNum}" class="book-page hidden p-6 sm:p-10 flex flex-col justify-between bg-vision-clouds" data-page="${pNum}">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-extrabold text-purple-700 bg-white px-3 py-1 rounded-full border border-purple-200">${m.icon} ${m.name} • Page ${pNum} / 200</span>
+                            <button type="button" onclick="goToPage(200)" class="text-xs font-bold text-pink-600 hover:underline">Whole-Process Score 🏆</button>
+                        </div>
+                        <div class="my-auto text-center max-w-lg mx-auto bg-white/95 p-8 rounded-3xl border-2 border-pink-200 shadow-md">
+                            <div class="text-4xl mb-2">${m.icon}💖</div>
+                            <h3 class="font-kawaii text-2xl font-extrabold text-rose-800">${m.name} Tracker Suite (Slot ${offset}/15)</h3>
+                            <p class="text-xs text-slate-600 mt-2">Synced with your main tracker dashboard and counted in your Whole-Process Life Score.</p>
+                            <div class="mt-5 flex flex-wrap justify-center gap-2">
+                                <button type="button" onclick="goToPage(${mirrorPage})" class="px-4 py-2 rounded-full bg-pink-500 text-white font-bold text-xs">Open Interactive Tracker (Pg ${mirrorPage})</button>
+                                <button type="button" onclick="goToPage(200)" class="px-4 py-2 rounded-full bg-purple-100 text-purple-800 font-bold text-xs">View Score & Graph</button>
+                            </div>
+                        </div>
+                        <div class="text-center text-xs text-slate-500 font-semibold">Use ← Prev / Next → or bottom quick pills to navigate</div>
+                    </section>`;
+                }
+            });
+            container.innerHTML = html;
+        }
+
+        function renderBottomNavigationBar() {
+            const footer = document.getElementById('bottomNavFooter');
+            if (!footer) return;
+            const quickLinks = [
+                { p: 1, label: '1. Cover 🧸' },
+                { p: 2, label: '2. Vision ✨' },
+                { p: 3, label: '3. Books 📚' },
+                { p: 4, label: '4. Notes 🎀' },
+                { p: 5, label: '5. Planner 📅' },
+                { p: 6, label: '6. Year 🐼' },
+                { p: 7, label: '7. Period 🥐' },
+                { p: 8, label: '8. Jan ❄️' },
+                { p: 10, label: '10. Habits ♥' },
+                { p: 11, label: '11. Budget 💸' },
+                { p: 12, label: '12. Mood 🐰' },
+                { p: 13, label: '13. Sleep 😈' },
+                { p: 14, label: '14. Graph 📊' },
+                { p: 15, label: '15. Squats 🏋️' },
+                { p: 17, label: '17. Water 💧' },
+                { p: 18, label: '18. Steps 👟' },
+                { p: 22, label: '22. Movies 🎬' },
+                { p: 200, label: '200. Whole Score 🏆' }
+            ];
+            footer.innerHTML = quickLinks.map(q => `
+                <button type="button" data-target-page="${q.p}" onclick="goToPage(${q.p})" class="nav-page-pill px-2.5 py-1 rounded-xl border border-pink-200 bg-pink-50 text-pink-700 font-bold text-[11px] hover:bg-pink-200 transition">
+                    ${q.label}
+                </button>
+            `).join('');
+        }
+
+        // ==========================================
+        // 19. PAGE 200: WHOLE-PROCESS SCORE & GRAPHICAL ANALYSIS
+        // ==========================================
+        let yearTrendChartInstance = null;
+        let yearCategoryBarInstance = null;
+        let yearRadarChartInstance = null;
+
+        function renderYearEndMonthlyAnalysis() {
+            const monthsMeta = [
+                { name: 'Jan', full: 'January', icon: '❄️', startPage: 8 },
+                { name: 'Feb', full: 'February', icon: '💌', startPage: 25 },
+                { name: 'Mar', full: 'March', icon: '🍀', startPage: 41 },
+                { name: 'Apr', full: 'April', icon: '🌈', startPage: 57 },
+                { name: 'May', full: 'May', icon: '🌷', startPage: 73 },
+                { name: 'Jun', full: 'June', icon: '🍉', startPage: 89 },
+                { name: 'Jul', full: 'July', icon: '🎆', startPage: 105 },
+                { name: 'Aug', full: 'August', icon: '🎨', startPage: 121 },
+                { name: 'Sep', full: 'September', icon: '🍂', startPage: 137 },
+                { name: 'Oct', full: 'October', icon: '🎃', startPage: 153 },
+                { name: 'Nov', full: 'November', icon: '🥧', startPage: 169 },
+                { name: 'Dec', full: 'December', icon: '🎄', startPage: 185 }
+            ];
+
+            // 1. Heart Habits (200 pts max)
+            let habitTicks = 0;
+            heartHabitsData.habits.forEach(h => {
+                for (let d = 1; d <= 31; d++) if (h.days && h.days[d]) habitTicks++;
+            });
+            const habitPct = Math.round((habitTicks / Math.max(1, heartHabitsData.habits.length * 31)) * 100);
+
+            // 2. Fitness & Squats & Steps (150 pts max)
+            const squatCount = Object.values(squatDone).filter(Boolean).length;
+            const wcCount = Object.values(wc30Done).filter(Boolean).length;
+            const fitCount = Object.values(fitness30Done).filter(Boolean).length;
+            const stepDaysCount = Object.values(stepStore.days || {}).filter(Boolean).length;
+            const fitnessPct = Math.round(((squatCount + wcCount + fitCount + stepDaysCount) / 121) * 100);
+
+            // 3. Hydration (100 pts max)
+            const dropTotal = Object.values(hydrateDrops).reduce((a, b) => a + (Number(b) || 0), 0);
+            const hydrationPct = Math.min(100, Math.round((dropTotal / 210) * 100));
+
+            // 4. Clean Nutrition: No Sugar + No Junk (100 pts max)
+            const noSugarCnt = Object.values(noSugarDone).filter(Boolean).length;
+            const noJunkCnt = Object.values(noJunkDone).filter(Boolean).length;
+            const nutritionPct = Math.round(((noSugarCnt + noJunkCnt) / 61) * 100);
+
+            // 5. Mood & Sleep Wellness (150 pts max)
+            const moodDays = Object.keys(moodStore).length;
+            const sleepDays = Object.values(sleepStore).filter(s => s && s.stars > 0).length;
+            const wellnessPct = Math.min(100, Math.round(((moodDays + sleepDays) / 62) * 100));
+
+            // 6. Reading Bookshelf (100 pts max)
+            let totalBooks = 0;
+            Object.values(shelfBooks).forEach(t => { if (t && t.trim()) totalBooks++; });
+            const booksPct = Math.min(100, Math.round((totalBooks / 36) * 100));
+
+            // 7. Vision Board, Places & Memories (100 pts max)
+            const visionFilled = visionData.filter(v => v.img).length;
+            const placesFilled = placesList.filter(p => p.img || (p.place && p.place.trim())).length;
+            const scrapFilled = scrapbookList.filter(s => s.img || (s.caption && s.caption.trim())).length;
+            const memoriesPct = Math.min(100, Math.round(((visionFilled + placesFilled + scrapFilled) / 23) * 100));
+
+            // 8. Budget, Bills & Period/Movies/Planner (100 pts max)
+            const billsPaidCnt = billsData.filter(b => b.paid).length;
+            const periodLoggedCnt = Object.values(periodData).filter(p => p && (p.start || p.symp || p.mood)).length;
+            const moviesRatedCnt = moviesList.filter(m => m.stars > 0 || (m.title && m.title.trim())).length;
+            const janCrossCnt = Object.values(janCrossStore.crossed || {}).filter(Boolean).length;
+            const lifestylePct = Math.min(100, Math.round(((billsPaidCnt + periodLoggedCnt + moviesRatedCnt + janCrossCnt) / 48) * 100));
+
+            const processCategories = [
+                { label: 'Habits ♥', pct: habitPct, weight: 200, pts: Math.round((habitPct / 100) * 200), page: 10 },
+                { label: 'Fitness & Steps 💪', pct: fitnessPct, weight: 150, pts: Math.round((fitnessPct / 100) * 150), page: 15 },
+                { label: 'Hydration 💧', pct: hydrationPct, weight: 100, pts: Math.round((hydrationPct / 100) * 100), page: 17 },
+                { label: 'Clean Eating 🥗', pct: nutritionPct, weight: 100, pts: Math.round((nutritionPct / 100) * 100), page: 19 },
+                { label: 'Mood & Sleep 🌙', pct: wellnessPct, weight: 150, pts: Math.round((wellnessPct / 100) * 150), page: 12 },
+                { label: '3D Bookshelf 📚', pct: booksPct, weight: 100, pts: Math.round((booksPct / 100) * 100), page: 3 },
+                { label: 'Vision & Places 📸', pct: memoriesPct, weight: 100, pts: Math.round((memoriesPct / 100) * 100), page: 2 },
+                { label: 'Bills & Lifestyle 🎀', pct: lifestylePct, weight: 100, pts: Math.round((lifestylePct / 100) * 100), page: 11 }
+            ];
+
+            const totalMasterPoints = processCategories.reduce((sum, c) => sum + c.pts, 0);
+            const overallPct = Math.round(totalMasterPoints / 10);
+            const totalActionsCount = habitTicks + squatCount + wcCount + fitCount + stepDaysCount + dropTotal + noSugarCnt + noJunkCnt + moodDays + sleepDays + totalBooks + visionFilled + placesFilled + scrapFilled + billsPaidCnt + periodLoggedCnt + moviesRatedCnt + janCrossCnt;
+            const activeModulesCount = processCategories.filter(c => c.pts > 0).length;
+
+            // Determine Rank & Grade
+            let grade = 'C', rankText = '🌱 Fresh Starter • Begin Your Journey!';
+            if (totalMasterPoints >= 850) { grade = 'S+'; rankText = '👑 Ultimate Aesthetic Queen • Legendary Consistency!'; }
+            else if (totalMasterPoints >= 700) { grade = 'A+'; rankText = '🌟 Radiance Master • Incredible Dedication!'; }
+            else if (totalMasterPoints >= 500) { grade = 'A'; rankText = '💖 Glow-Up Achiever • Strong Momentum!'; }
+            else if (totalMasterPoints >= 300) { grade = 'B+'; rankText = '🌸 Mindful Builder • Great Progress!'; }
+            else if (totalMasterPoints >= 120) { grade = 'B'; rankText = '✨ Cozy Planner • Off to a Lovely Start!'; }
+
+            const scoreEl = document.getElementById('masterHolisticScore');
+            const rankEl = document.getElementById('masterRankLabel');
+            const gradeEl = document.getElementById('masterLetterGrade');
+            if (scoreEl) scoreEl.textContent = totalMasterPoints.toLocaleString();
+            if (rankEl) rankEl.textContent = rankText;
+            if (gradeEl) gradeEl.textContent = grade;
+
+            // Calculate month-by-month scores
+            const monthlyScores = monthsMeta.map((m, mIdx) => {
+                let monthBooks = 0;
+                [0, 1, 2].forEach(b => {
+                    if (shelfBooks[`${mIdx}_${b}`] && shelfBooks[`${mIdx}_${b}`].trim()) monthBooks++;
+                });
+                const hasPeriodLog = periodData[mIdx] && (periodData[mIdx].start || periodData[mIdx].symp || periodData[mIdx].mood) ? 18 : 0;
+                const monthActivity = mIdx === 0
+                    ? Math.min(100, Math.round((habitPct * 0.35) + (fitnessPct * 0.25) + (hydrationPct * 0.15) + (nutritionPct * 0.15) + (wellnessPct * 0.10) + (monthBooks * 5)))
+                    : Math.min(100, (monthBooks * 22) + hasPeriodLog + Math.round(overallPct * 0.25));
+                return {
+                    ...m,
+                    books: monthBooks,
+                    score: Math.min(100, Math.max(0, monthActivity))
+                };
+            });
+
+            let bestMonthObj = monthlyScores[0];
+            monthlyScores.forEach(ms => { if (ms.score > bestMonthObj.score) bestMonthObj = ms; });
+
+            const bestEl = document.getElementById('annualBestMonth');
+            const avgEl = document.getElementById('annualAvgScore');
+            const actionsEl = document.getElementById('annualTotalActions');
+            const activeEl = document.getElementById('annualTrackersActive');
+
+            if (bestEl) bestEl.textContent = `${bestMonthObj.icon} ${bestMonthObj.full} (${bestMonthObj.score}%)`;
+            if (avgEl) avgEl.textContent = `${overallPct}%`;
+            if (actionsEl) actionsEl.textContent = `${totalActionsCount.toLocaleString()} Ticks`;
+            if (activeEl) activeEl.textContent = `${activeModulesCount} / ${processCategories.length}`;
+
+            // Render Process Category Scorecard
+            const catGrid = document.getElementById('wholeProcessScoreGrid');
+            if (catGrid) {
+                catGrid.innerHTML = processCategories.map(c => `
+                    <button type="button" onclick="goToPage(${c.page})" class="text-left bg-pink-50/70 hover:bg-pink-100/80 border border-pink-200 rounded-2xl p-2.5 transition">
+                        <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-800">
+                            <span>${c.label}</span>
+                            <span class="text-pink-600">${c.pts}/${c.weight}</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-white rounded-full overflow-hidden my-1 border border-pink-100">
+                            <div style="width:${c.pct}%" class="h-full bg-gradient-to-r from-pink-500 to-purple-500 rounded-full"></div>
+                        </div>
+                        <span class="text-[10px] font-bold text-purple-700">${c.pct}% Complete</span>
+                    </button>
+                `).join('');
+            }
+
+            // Render Month-by-Month Breakdown Cards
+            const cardsGrid = document.getElementById('yearMonthBreakdownCards');
+            if (cardsGrid) {
+                cardsGrid.innerHTML = monthlyScores.map(ms => `
+                    <button type="button" onclick="goToPage(${ms.startPage})" class="text-left bg-gradient-to-br from-pink-50 to-purple-50 hover:from-pink-100 hover:to-purple-100 border border-pink-200 rounded-2xl p-2.5 transition shadow-2xs">
+                        <div class="flex items-center justify-between">
+                            <span class="font-kawaii font-extrabold text-xs text-rose-800">${ms.icon} ${ms.full}</span>
+                            <span class="text-[11px] font-extrabold text-purple-700">${ms.score}%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-white rounded-full overflow-hidden my-1.5 border border-pink-100">
+                            <div style="width:${ms.score}%" class="h-full bg-gradient-to-r from-pink-500 to-purple-500 rounded-full"></div>
+                        </div>
+                        <div class="flex justify-between text-[10px] font-bold text-slate-500">
+                            <span>📚 ${ms.books}/3 Books</span>
+                            <span>Pg ${ms.startPage} →</span>
+                        </div>
+                    </button>
+                `).join('');
+            }
+
+            if (!window.Chart) return;
+            const trendCtx = document.getElementById('yearMonthlyTrendChart');
+            const catCtx = document.getElementById('wholeProcessCategoryChart');
+            const radarCtx = document.getElementById('yearCategoryRadarChart');
+            if (yearTrendChartInstance) yearTrendChartInstance.destroy();
+            if (yearCategoryBarInstance) yearCategoryBarInstance.destroy();
+            if (yearRadarChartInstance) yearRadarChartInstance.destroy();
+
+            if (trendCtx) {
+                yearTrendChartInstance = new Chart(trendCtx, {
+                    data: {
+                        labels: monthlyScores.map(m => m.name),
+                        datasets: [
+                            {
+                                type: 'bar',
+                                label: 'Monthly Score (%)',
+                                data: monthlyScores.map(m => m.score),
+                                backgroundColor: [
+                                    '#7dd3fc', '#fda4af', '#6ee7b7', '#93c5fd',
+                                    '#f9a8d4', '#fcd34d', '#60a5fa', '#fdba74',
+                                    '#c4b5fd', '#d8b4fe', '#fbbf24', '#fb7185'
+                                ],
+                                borderRadius: 8
+                            },
+                            {
+                                type: 'line',
+                                label: 'Growth Trend',
+                                data: monthlyScores.map(m => m.score),
+                                borderColor: '#db2777',
+                                backgroundColor: '#db2777',
+                                tension: 0.35,
+                                borderWidth: 2.5,
+                                pointRadius: 4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true, max: 100 } },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            if (catCtx) {
+                yearCategoryBarInstance = new Chart(catCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: processCategories.map(c => c.label),
+                        datasets: [{
+                            label: 'Completion (%)',
+                            data: processCategories.map(c => c.pct),
+                            backgroundColor: ['#f472b6', '#fb7185', '#38bdf8', '#34d399', '#a78bfa', '#fbbf24', '#f43f5e', '#c084fc'],
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { x: { beginAtZero: true, max: 100 } },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            if (radarCtx) {
+                yearRadarChartInstance = new Chart(radarCtx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Habits', 'Fitness', 'Hydration', 'Nutrition', 'Wellness', 'Books', 'Memories', 'Lifestyle'],
+                        datasets: [{
+                            label: 'Whole Process Balance',
+                            data: processCategories.map(c => c.pct),
+                            backgroundColor: 'rgba(244, 114, 182, 0.25)',
+                            borderColor: '#ec4899',
+                            pointBackgroundColor: '#9333ea',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { r: { beginAtZero: true, max: 100, ticks: { display: false } } },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+        }
+
+        // ==========================================
+        // 18. INITIALIZE ALL PAGES ON LOAD
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            const p1Card = document.getElementById('page-1');
+            if (p1Card) {
+                p1Card.addEventListener('mousemove', window.tiltPage1Cover);
+                p1Card.addEventListener('mouseleave', window.resetPage1Cover);
+            }
+
+            loadPage1CoverData();
+            const p1IntEl = document.getElementById('page1Intention');
+            if (p1IntEl) p1IntEl.value = localStorage.getItem('journal_p1_intention') || '';
+            const savedBillsMonth = localStorage.getItem('journal_bills_month');
+            if (savedBillsMonth) document.getElementById('billsMonthInput').value = savedBillsMonth;
+            const savedIncome = localStorage.getItem('journal_p10_income');
+            if (savedIncome && document.getElementById('monthlyIncomeInput')) {
+                document.getElementById('monthlyIncomeInput').value = savedIncome;
+            }
+
+            renderVisionBoard();
+            renderBookshelf();
+            renderKawaiiNotes();
+            loadPage5Planner(currentP5Date);
+            renderFullYearCalendar();
+            renderPeriodTracker();
+            renderJanuaryCrossCalendar();
+            renderHeartHabitTracker();
+            renderBillsTracker();
+            renderMoodTracker();
+            renderSleepTracker();
+            renderHabitAnalyticsCharts();
+            renderSquatChallenge();
+            renderWorkoutChallenge30();
+            renderHydrateTracker();
+            renderStepTracker();
+            renderNoSugarChallenge();
+            renderNoFastFoodChallenge();
+            renderFitness30Tracker();
+            renderMovieTracker();
+            renderPlacesVisitedPage();
+            renderMonthScrapbookPage();
+
+            buildMonthlySuitesAndDuplicates();
+            renderYearEndMonthlyAnalysis();
+            renderBottomNavigationBar();
+            updateNavDots();
+        });
+    </script>
+</body>
+</html>
